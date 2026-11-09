@@ -120,23 +120,24 @@ export const GaleriaPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 md:space-y-8 pb-16">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-headline-lg text-on-surface mb-2 font-playfair">
+          <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface mb-1 md:mb-2 font-playfair">
             {t("gallery.title")}
           </h1>
-          <p className="text-body-md text-on-surface-variant mb-6">
+          <p className="text-body-sm md:text-body-md text-on-surface-variant">
             {t("gallery.subtitle")}
           </p>
         </div>
         <button
           onClick={() => navigate("/arquivo-blocos")}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-surface-variant transition-colors text-on-surface-variant hover:text-on-surface"
+          aria-label="Ver blocos arquivados"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 rounded-full md:rounded-lg hover:bg-surface-variant transition-colors text-on-surface-variant hover:text-on-surface"
           title="Ver blocos arquivados"
         >
-          <Archive size={24} />
+          <Archive size={22} aria-hidden="true" />
         </button>
       </div>
 
@@ -175,9 +176,9 @@ export const GaleriaPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-max">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-6 auto-rows-max">
             {blocos.map((bloco) => (
-              <div key={bloco.id} className="h-64">
+              <div key={bloco.id} className="h-auto md:h-64">
                 <BlocoCard
                   bloco={bloco}
                   onClick={() => handleViewBloco(bloco)}

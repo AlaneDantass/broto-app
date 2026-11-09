@@ -61,13 +61,13 @@ export const IdeiasPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 md:space-y-8 pb-16">
       {/* Header */}
       <div>
-        <h1 className="text-headline-lg text-on-surface mb-2 font-playfair">
+        <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface mb-1 md:mb-2 font-playfair">
           {t("ideas.title")}
         </h1>
-        <p className="text-body-md text-on-surface-variant">
+        <p className="text-body-sm md:text-body-md text-on-surface-variant">
           {t("ideas.subtitle")}
         </p>
       </div>

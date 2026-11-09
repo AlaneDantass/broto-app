@@ -41,7 +41,7 @@ export const NotificationBell: React.FC = () => {
   const unreadCount = activeNotifications.length;
 
   return (
-    <div className="fixed top-6 right-8 z-50" ref={dropdownRef}>
+    <div className="hidden md:block fixed top-6 right-8 z-50" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-3 bg-surface text-on-surface rounded-full shadow-md hover:bg-surface-container-high transition-colors border border-outline-variant"

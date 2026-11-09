@@ -106,7 +106,7 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
 
   return createPortal(
     <div
-      className={`fixed border-2 ${borderColor} rounded-2xl p-4 shadow-lg w-80 z-40 overflow-hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+      className={`fixed border-2 ${borderColor} rounded-2xl p-4 shadow-lg w-[calc(100vw-2.5rem)] max-w-80 z-40 overflow-hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
       style={bgStyle}
       onMouseDown={handleMouseDown}
     >

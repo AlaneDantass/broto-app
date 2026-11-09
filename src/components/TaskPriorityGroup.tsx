@@ -38,8 +38,22 @@ export const TaskPriorityGroup: React.FC<TaskPriorityGroupProps> = ({
 
   return (
     <div>
+      {/* Mobile minimalist eyebrow header (Two-Do / Hozon pattern) */}
+      <div className="flex md:hidden items-center gap-2.5 mb-2.5">
+        <span
+          aria-hidden="true"
+          className="w-2 h-2 rounded-full flex-shrink-0"
+          style={{ backgroundColor: colors.border }}
+        />
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-on-surface-variant">
+          {label} · {tasks.length}
+        </span>
+        <span aria-hidden="true" className="flex-1 h-px bg-outline-variant/50" />
+      </div>
+
+      {/* Desktop priority bar */}
       <div
-        className="px-3 py-2 rounded-lg mb-3 flex items-center gap-2"
+        className="hidden md:flex px-3 py-2 rounded-lg mb-3 items-center gap-2"
         style={{
           backgroundColor: colors.bg,
           borderLeft: `4px solid ${colors.border}`,
@@ -52,7 +66,7 @@ export const TaskPriorityGroup: React.FC<TaskPriorityGroupProps> = ({
           {label} ({tasks.length})
         </span>
       </div>
-      <div className="space-y-3 ml-2">
+      <div className="space-y-2.5 md:space-y-3 ml-0 md:ml-2">
         {tasks.map((task) => (
           <TaskCard
             key={task.id}

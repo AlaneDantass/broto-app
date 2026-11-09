@@ -111,6 +111,58 @@ export const DashboardPage: React.FC = () => {
     return { completed, incomplete: total - completed, total };
   }, [tasks, yesterday]);
 
+  // Cabeçalho editorial + Faixa da semana (padrões ELUNE / Two-Do)
+  const editorialHeader = useMemo(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    const greeting =
+      language === "en"
+        ? hour < 12
+          ? "Good morning"
+          : hour < 18
+          ? "Good afternoon"
+          : "Good evening"
+        : hour < 12
+        ? "Bom dia"
+        : hour < 18
+        ? "Boa tarde"
+        : "Boa noite";
+
+    const dateEyebrow = now.toLocaleDateString(
+      language === "en" ? "en-US" : "pt-BR",
+      { weekday: "long", day: "numeric", month: "long" }
+    );
+
+    // Gera os 7 dias da semana atual (Seg -> Dom)
+    const dayOfWeek = now.getDay(); // 0 = Dom
+    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + mondayOffset);
+
+    const dayLabels =
+      language === "en"
+        ? ["M", "T", "W", "T", "F", "S", "S"]
+        : ["S", "T", "Q", "Q", "S", "S", "D"];
+
+    const weekDays = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+      ).padStart(2, "0")}`;
+      const hasEvent = eventos.some((e) => e.data === iso);
+      return {
+        key: iso,
+        label: dayLabels[i],
+        dayNum: d.getDate(),
+        isToday: iso === today,
+        hasEvent,
+      };
+    });
+
+    return { greeting, dateEyebrow, weekDays };
+  }, [language, eventos, today]);
+
 
 
   const geralBloco = useMemo(() => {
@@ -196,9 +248,59 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 md:space-y-8 pb-16">
+      {/* Cabeçalho editorial + Faixa da semana (ELUNE & Two-Do pattern) */}
+      <header className="space-y-4">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-on-surface-variant">
+            {editorialHeader.dateEyebrow}
+          </p>
+          <h1 className="text-headline-lg-mobile md:text-headline-lg font-playfair text-on-surface">
+            {editorialHeader.greeting}
+            {user?.email ? `, ${user.email.split("@")[0]}` : ""}.
+          </h1>
+          <p className="text-body-sm text-on-surface-variant">
+            {language === "en"
+              ? "One step at a time, at your own pace."
+              : "Um passo de cada vez, no seu próprio ritmo."}
+          </p>
+        </div>
+
+        {/* Faixa da semana (Week Strip - ELUNE) */}
+        <div className="grid grid-cols-7 gap-1 py-2 border-y border-outline-variant/50">
+          {editorialHeader.weekDays.map((d) => (
+            <button
+              key={d.key}
+              type="button"
+              onClick={() => navigate("/calendario")}
+              aria-label={`${d.key}${d.isToday ? " (Hoje)" : ""}`}
+              className="flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors hover:bg-surface-container-low"
+            >
+              <span className="text-[10px] font-medium uppercase tracking-wider text-on-surface-variant mb-1">
+                {d.label}
+              </span>
+              <span
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-body-sm font-medium transition-colors ${
+                  d.isToday
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "text-on-surface"
+                }`}
+              >
+                {d.dayNum}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`w-1 h-1 rounded-full mt-1 ${
+                  d.hasEvent ? "bg-primary" : "bg-transparent"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      </header>
+
       {/* Horizontal layout: Done Today + Day Plan */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Done Today: tarefas já executadas */}
         <DoneTodaySection
           tasks={doneTodayTasks}
