@@ -14,6 +14,8 @@ interface TaskModalProps {
   initialTask?: Partial<Task>;
   blocoId: string;
   loading?: boolean;
+  /** Modo "tarefa já feita": salva como concluída e oculta campos de planejamento. */
+  completedMode?: boolean;
 }
 
 export const TaskModal: React.FC<TaskModalProps> = ({
@@ -23,6 +25,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   initialTask,
   blocoId,
   loading = false,
+  completedMode = false,
 }) => {
   const { t, language } = useLanguage();
   const [titulo, setTitulo] = useState("");
@@ -78,7 +81,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         tempo_estimado_minutos: tempoEstimado ? parseInt(tempoEstimado) : undefined,
         prioridade: prioridade,
         pomodoros_estimados: pomodorosEstimados,
-        status: initialTask?.status || "pendente",
+        status: completedMode ? "concluida" : initialTask?.status || "pendente",
         tempo_gasto_minutos: initialTask?.tempo_gasto_minutos || 0,
         foco_atual: initialTask?.foco_atual || false,
         ordem: initialTask?.ordem || 0,
@@ -95,60 +98,69 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="w-full max-w-md">
         <h2 className="text-headline-md font-playfair text-on-surface mb-6">
-          {initialTask?.id ? t("task.edit") : t("task.create")}
+          {initialTask?.id ? t("task.edit") : completedMode ? t("task.registerDone") : t("task.create")}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Titulo */}
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="task-titulo" className="block text-label-md text-on-surface-variant mb-2">
               {t("task.title")}
             </label>
             <input
+              id="task-titulo"
               type="text"
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
+              required
+              className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
               placeholder={language === "en" ? "E.g. Write chapter 3" : "Ex: Escrever capítulo 3"}
             />
           </div>
 
           {/* Descrição */}
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="task-descricao" className="block text-label-md text-on-surface-variant mb-2">
               {t("task.description")}
             </label>
             <TextareaComImagens
+              id="task-descricao"
               value={descricao}
               onChange={setDescricao}
               images={descricaoImagens}
               onImagesChange={setDescricaoImagens}
-              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors resize-none h-20"
+              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors resize-y min-h-[80px]"
               placeholder={language === "en" ? "Optional details..." : "Detalhes opcionais..."}
             />
           </div>
 
           {/* Tempo estimado */}
+          {!completedMode && (
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="task-tempo-estimado" className="block text-label-md text-on-surface-variant mb-2">
               {t("task.estimatedTime")}
             </label>
             <input
+              id="task-tempo-estimado"
               type="number"
               value={tempoEstimado}
               onChange={(e) => setTempoEstimado(e.target.value)}
-              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
+              className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
               placeholder="30"
               min="1"
             />
           </div>
 
+          )}
+
           {/* Prioridade */}
+          {!completedMode && (
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="task-prioridade" className="block text-label-md text-on-surface-variant mb-2">
               {language === "en" ? "Priority" : "Prioridade"}
             </label>
             <CustomSelect
+              id="task-prioridade"
               value={prioridade || ""}
               onChange={(val) => setPrioridade(val ? (val as any) : null)}
               placeholder={language === "en" ? "No priority" : "Sem prioridade"}
@@ -161,7 +173,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             />
           </div>
 
+          )}
+
           {/* Pomodoros estimados */}
+          {!completedMode && (
           <div>
             <label className="block text-label-md text-on-surface-variant mb-2">
               🍅 {language === "en" ? "Estimated Pomodoros" : "Pomodoros Estimados"}
@@ -169,26 +184,30 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                aria-label={language === "en" ? "Decrease pomodoros" : "Diminuir pomodoros"}
                 onClick={() => setPomodorosEstimados(pomodorosEstimados ? Math.max(0, pomodorosEstimados - 1) : null)}
-                className="p-2 hover:bg-surface-container-high rounded transition-colors"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-surface-container-high rounded-lg border border-outline-variant transition-colors"
               >
-                <Minus size={18} className="text-on-surface-variant" />
+                <Minus size={18} aria-hidden="true" className="text-on-surface-variant" />
               </button>
-              <span className="px-3 py-2 bg-surface-container-low rounded border border-outline-variant text-on-surface text-center min-w-12">
+              <span className="px-3 py-2 min-h-[40px] flex items-center justify-center bg-surface-container-low rounded-lg border border-outline-variant text-on-surface text-center min-w-12 tabular-nums">
                 {pomodorosEstimados || "—"}
               </span>
               <button
                 type="button"
+                aria-label={language === "en" ? "Increase pomodoros" : "Aumentar pomodoros"}
                 onClick={() => setPomodorosEstimados((pomodorosEstimados || 0) + 1)}
-                className="p-2 hover:bg-surface-container-high rounded transition-colors"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-surface-container-high rounded-lg border border-outline-variant transition-colors"
               >
-                <Plus size={18} className="text-on-surface-variant" />
+                <Plus size={18} aria-hidden="true" className="text-on-surface-variant" />
               </button>
               <span className="text-label-sm text-on-surface-variant ml-2">
                 {language === "en" ? "sessions" : "sessões"}
               </span>
             </div>
           </div>
+
+          )}
 
           {/* Programming flag */}
           <div className="flex items-center gap-3">
@@ -197,13 +216,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               id="is-programming"
               checked={isProgramming}
               onChange={(e) => setIsProgramming(e.target.checked)}
-              className="w-4 h-4 cursor-pointer"
+              className="w-5 h-5 cursor-pointer accent-primary rounded"
             />
             <label
               htmlFor="is-programming"
               className="text-body-md text-on-surface cursor-pointer flex items-center gap-2"
             >
-              <Code size={18} className="text-primary flex-shrink-0" />
+              <Code size={18} aria-hidden="true" className="text-primary flex-shrink-0" />
               {t("task.isProgramming")}
             </label>
           </div>
@@ -211,7 +230,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           {/* Checklist Info */}
           {initialTask?.id && (
             <div className="p-3 bg-primary-container border border-primary rounded-lg flex items-start gap-2">
-              <Info size={16} className="text-on-primary-container mt-0.5 flex-shrink-0" />
+              <Info size={16} aria-hidden="true" className="text-on-primary-container mt-0.5 flex-shrink-0" />
               <p className="text-body-sm text-on-primary-container">
                 {t("task.tip")}
               </p>
@@ -220,7 +239,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
           {/* Error */}
           {error && (
-            <div className="p-3 bg-error-container border border-error rounded-lg">
+            <div role="alert" className="p-3 bg-error-container border border-error rounded-lg">
               <p className="text-body-sm text-on-error-container">{error}</p>
             </div>
           )}
@@ -230,14 +249,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors font-medium"
             >
               {t("inbox.cancel")}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container transition-colors font-medium disabled:opacity-50"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? t("task.saving") : t("task.save")}
             </button>

@@ -258,15 +258,15 @@ export const EventoModal: React.FC<EventoModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setCor(preset.color)}
-                          className={`flex items-center gap-2 flex-1 text-left ${
+                          className={`flex items-center gap-2.5 flex-1 text-left py-1 ${
                             isSelected ? "font-semibold" : ""
                           }`}
                         >
                           <span
-                            className="w-5 h-5 rounded-full flex items-center justify-center text-on-surface border border-black/10 flex-shrink-0"
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-on-surface border border-black/15 flex-shrink-0"
                             style={{ backgroundColor: getPastelStyle(preset.color, poucasCoresAtivo).swatch }}
                           >
-                            {isSelected && <Check size={12} />}
+                            {isSelected && <Check size={14} aria-hidden="true" />}
                           </span>
                           <span className="text-body-sm text-on-surface truncate">
                             {preset.label}
@@ -280,18 +280,20 @@ export const EventoModal: React.FC<EventoModalProps> = ({
                               setEditingPresetColor(preset.color);
                               setEditingPresetLabel(preset.label);
                             }}
-                            className="p-1 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded"
+                            aria-label={`${t("calendar.editPreset")} ${preset.label}`}
+                            className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"
                             title={t("calendar.editPreset")}
                           >
-                            <Edit2 size={14} />
+                            <Edit2 size={14} aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeletePreset(preset.id)}
-                            className="p-1 text-[#A5A58D] hover:text-error hover:bg-error-container hover:bg-opacity-20 rounded"
+                            aria-label={`${t("calendar.deletePresetConfirm")} ${preset.label}`}
+                            className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors"
                             title={t("calendar.deletePresetConfirm")}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} aria-hidden="true" />
                           </button>
                         </div>
                       </>
@@ -306,6 +308,7 @@ export const EventoModal: React.FC<EventoModalProps> = ({
               <div className="flex items-center gap-2 p-1.5 bg-surface-container rounded-lg border border-outline-variant">
                 <input
                   type="color"
+                  aria-label={t("calendar.customColor")}
                   value={newPresetColor}
                   onChange={(e) => setNewPresetColor(e.target.value)}
                   className="w-8 h-8 rounded cursor-pointer border border-outline-variant p-0"
@@ -320,18 +323,20 @@ export const EventoModal: React.FC<EventoModalProps> = ({
                 />
                 <button
                   type="button"
+                  aria-label="Confirmar nova classificação"
                   onClick={handleCreatePreset}
                   disabled={!newPresetLabel.trim()}
-                  className="p-1 text-primary hover:bg-primary-container rounded flex-shrink-0 disabled:opacity-50"
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-primary hover:bg-primary-container rounded-lg flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Check size={16} />
+                  <Check size={16} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Cancelar"
                   onClick={() => setIsAddingPreset(false)}
-                  className="p-1 text-on-surface-variant hover:bg-surface-container-high rounded flex-shrink-0"
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg flex-shrink-0"
                 >
-                  <X size={16} />
+                  <X size={16} aria-hidden="true" />
                 </button>
               </div>
             ) : (
@@ -339,22 +344,23 @@ export const EventoModal: React.FC<EventoModalProps> = ({
                 type="button"
                 onClick={() => {
                   setIsAddingPreset(true);
-                  setNewPresetColor("#3A86C8");
+                  setNewPresetColor("#457B9D");
                   setNewPresetLabel("");
                 }}
-                className="w-full py-1.5 px-3 border border-dashed border-outline hover:bg-surface-container-low rounded-lg text-label-sm text-on-surface-variant transition-colors flex items-center justify-center gap-1.5"
+                className="w-full min-h-[38px] py-1.5 px-3 border border-dashed border-outline hover:bg-surface-container-low rounded-lg text-label-sm text-on-surface-variant transition-colors flex items-center justify-center gap-1.5"
               >
-                <Plus size={14} />
+                <Plus size={14} aria-hidden="true" />
                 {t("calendar.addPreset")}
               </button>
             )}
 
             {/* Cor customizada livre (Círculo Cromático/Intensidade/Saturação) */}
-            <div className="flex items-center justify-between gap-4 p-2 bg-surface-container rounded-lg border border-outline-variant">
-              <span className="text-body-sm text-on-surface font-medium">
+            <div className="flex items-center justify-between gap-4 p-2.5 bg-surface-container rounded-lg border border-outline-variant">
+              <label htmlFor="evento-custom-color" className="text-body-sm text-on-surface font-medium cursor-pointer">
                 {t("calendar.customColor")}
-              </span>
+              </label>
               <input
+                id="evento-custom-color"
                 type="color"
                 value={cor}
                 onChange={(e) => setCor(e.target.value)}
@@ -370,9 +376,9 @@ export const EventoModal: React.FC<EventoModalProps> = ({
                 type="button"
                 onClick={handleDeleteEvent}
                 disabled={submitting || loading}
-                className="px-4 py-2 border border-error text-error rounded-lg text-label-md font-medium hover:bg-error-container hover:bg-opacity-10 transition-colors flex items-center gap-1"
+                className="min-h-[42px] px-4 py-2 border border-error text-error rounded-lg text-label-md font-medium hover:bg-error-container/30 transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
                 {language === "en" ? "Delete" : "Deletar"}
               </button>
             )}
@@ -381,14 +387,14 @@ export const EventoModal: React.FC<EventoModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={submitting || loading}
-                className="px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors"
+                className="min-h-[42px] px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t("inbox.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={submitting || loading || !titulo.trim() || !data}
-                className="px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-medium hover:bg-primary-container transition-colors disabled:opacity-50"
+                className="min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-medium hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? t("task.saving") : language === "en" ? "Save" : "Salvar"}
               </button>

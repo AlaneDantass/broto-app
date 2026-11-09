@@ -105,39 +105,43 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
 
           {/* Nome */}
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="bloco-nome" className="block text-label-md text-on-surface-variant mb-2">
               {t("block.name")}
             </label>
             <input
+              id="bloco-nome"
               type="text"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
+              required
+              className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
               placeholder={t("block.namePlaceholder")}
             />
           </div>
 
           {/* Descrição */}
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="bloco-descricao" className="block text-label-md text-on-surface-variant mb-2">
               {t("block.desc")}
             </label>
             <TextareaComImagens
+              id="bloco-descricao"
               value={descricao}
               onChange={setDescricao}
               images={descricaoImagens}
               onImagesChange={setDescricaoImagens}
-              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors resize-none h-20"
+              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors resize-y min-h-[80px]"
               placeholder={t("block.descPlaceholder")}
             />
           </div>
 
           {/* Categoria */}
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="bloco-categoria" className="block text-label-md text-on-surface-variant mb-2">
               {t("block.category")}
             </label>
             <CustomSelect
+              id="bloco-categoria"
               value={categoria}
               onChange={(val) => setCategoria(val)}
               options={CATEGORIES.map(cat => ({
@@ -148,28 +152,30 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
           </div>
 
           {/* Meta */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-label-md text-on-surface-variant mb-2">
+              <label htmlFor="bloco-meta-label" className="block text-label-md text-on-surface-variant mb-2">
                 {t("block.metaLabel")}
               </label>
               <input
+                id="bloco-meta-label"
                 type="text"
                 value={metaLabel}
                 onChange={(e) => setMetaLabel(e.target.value)}
-                className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
+                className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
                 placeholder={t("block.metaLabelPlaceholder")}
               />
             </div>
             <div>
-              <label className="block text-label-md text-on-surface-variant mb-2">
+              <label htmlFor="bloco-meta-total" className="block text-label-md text-on-surface-variant mb-2">
                 {t("block.metaTotal")}
               </label>
               <input
+                id="bloco-meta-total"
                 type="number"
                 value={metaTotal}
                 onChange={(e) => setMetaTotal(e.target.value)}
-                className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
+                className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
                 placeholder="0"
                 min="0"
               />
@@ -178,7 +184,7 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
 
           {/* Error */}
           {error && (
-            <div className="p-3 bg-error-container border border-error rounded-lg">
+            <div role="alert" className="p-3 bg-error-container border border-error rounded-lg">
               <p className="text-body-sm text-on-error-container">{error}</p>
             </div>
           )}
@@ -188,14 +194,14 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors font-medium"
             >
               {t("inbox.cancel")}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container transition-colors font-medium disabled:opacity-50"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? t("block.saving") : t("block.save")}
             </button>

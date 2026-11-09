@@ -61,12 +61,16 @@ export const CaptureThoughtModal: React.FC<CaptureThoughtModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Pensamento rápido */}
           <div>
+            <label htmlFor="thought-titulo" className="sr-only">
+              {t("thought.placeholder")}
+            </label>
             <input
+              id="thought-titulo"
               type="text"
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
               placeholder={t("thought.placeholder")}
-              className="w-full px-4 py-3 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
+              className="w-full min-h-[46px] px-4 py-3 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
               disabled={submitting}
               autoFocus
             />
@@ -74,23 +78,27 @@ export const CaptureThoughtModal: React.FC<CaptureThoughtModalProps> = ({
 
           {/* Detalhes opcionais */}
           <div>
+            <label htmlFor="thought-detalhes" className="sr-only">
+              {t("thought.detailsPlaceholder")}
+            </label>
             <TextareaComImagens
+              id="thought-detalhes"
               value={detalhes}
               onChange={setDetalhes}
               images={detalhesImagens}
               onImagesChange={setDetalhesImagens}
               placeholder={t("thought.detailsPlaceholder")}
               rows={2}
-              className="w-full px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary resize-none"
+              className="w-full min-h-[68px] px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary resize-y"
               disabled={submitting}
             />
           </div>
 
           {/* Categoria */}
-          <div>
-            <label className="block text-label-md text-on-surface mb-2">
+          <fieldset className="border-0 p-0 m-0">
+            <legend className="block text-label-md text-on-surface mb-2">
               {t("thought.category")}
-            </label>
+            </legend>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { value: "ideia" as const, icon: Lightbulb, label: t("thought.catIdea") },
@@ -98,25 +106,27 @@ export const CaptureThoughtModal: React.FC<CaptureThoughtModalProps> = ({
                 { value: "nota" as const, icon: FileText, label: t("thought.catNote") },
               ].map((option) => {
                 const Icon = option.icon;
+                const isSelected = categoria === option.value;
                 return (
                   <button
                     key={option.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setCategoria(option.value)}
                     disabled={submitting}
-                    className={`px-3 py-2 rounded-lg text-label-sm font-medium transition-colors flex items-center justify-center gap-1 ${
-                      categoria === option.value
+                    className={`min-h-[40px] px-3 py-2 rounded-lg text-label-sm font-medium transition-colors flex items-center justify-center gap-1.5 ${
+                      isSelected
                         ? "bg-primary text-on-primary"
                         : "bg-surface-container hover:bg-surface-container-high text-on-surface"
                     }`}
                   >
-                    <Icon size={16} />
+                    <Icon size={16} aria-hidden="true" />
                     {option.label}
                   </button>
                 );
               })}
             </div>
-          </div>
+          </fieldset>
 
           {/* Botões */}
           <div className="flex gap-2 pt-4">
@@ -124,14 +134,14 @@ export const CaptureThoughtModal: React.FC<CaptureThoughtModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="flex-1 px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors disabled:opacity-50"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {t("inbox.cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting || !titulo.trim() || loading}
-              className="flex-1 px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-medium hover:bg-primary-container transition-colors disabled:opacity-50"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-medium hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? t("thought.saving") : t("thought.save")}
             </button>

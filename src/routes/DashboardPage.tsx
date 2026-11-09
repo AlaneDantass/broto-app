@@ -4,10 +4,10 @@ import { useBlocos } from "../hooks/useBlocos";
 import { useTasks } from "../hooks/useTasks";
 import { useBlocosDoDia } from "../hooks/useBlocosDoDia";
 import { useEventosCalendario } from "../hooks/useEventosCalendario";
-import { Card, TaskModal, EventoModal, DayPlanSection } from "../components";
+import { Card, TaskModal, EventoModal, DayPlanSection, DoneTodaySection } from "../components";
 import { TaskPriorityGroup } from "../components/TaskPriorityGroup";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { Clock, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
@@ -41,6 +41,8 @@ export const DashboardPage: React.FC = () => {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [isDoneMode, setIsDoneMode] = useState(false);
+  const [isClearDoneModalOpen, setIsClearDoneModalOpen] = useState(false);
 
   const today = useMemo(() => {
     const date = new Date();
@@ -59,9 +61,17 @@ export const DashboardPage: React.FC = () => {
     )}-${String(date.getDate()).padStart(2, "0")}`;
   }, []);
 
-  // Task ativa
-  const activeTask = useMemo(
-    () => tasks.find((t) => t.status === "em_andamento"),
+  // Tarefas do "Feito Hoje": apenas tarefas rápidas registradas diretamente ali (contexto === "feito_hoje")
+  // e que foram feitas a menos de 1 dia (24 horas)
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+  const doneTodayTasks = useMemo(
+    () =>
+      tasks.filter((t) => {
+        if (t.contexto !== "feito_hoje") return false;
+        if (!t.concluido_em) return false;
+        const timeDiff = Date.now() - new Date(t.concluido_em).getTime();
+        return timeDiff < ONE_DAY_MS;
+      }),
     [tasks]
   );
 
@@ -69,16 +79,14 @@ export const DashboardPage: React.FC = () => {
   const todayTasks = useMemo(
     () => {
       const blocosDoDiaIds = new Set(blocosDoDia.map(b => b.bloco_id));
-      console.log("All tasks:", tasks);
-      console.log("Blocos do dia IDs:", blocosDoDiaIds);
       
       const filtered = tasks.filter(
         (t) =>
+          t.contexto !== "feito_hoje" &&
           (!t.prazo_data || t.prazo_data === today || t.prazo_data === "null" || t.prazo_data === "") &&
           t.status !== "concluida" &&
           blocosDoDiaIds.has(t.bloco_id)
       );
-      console.log("Filtered today tasks:", filtered);
       return filtered;
     },
     [tasks, today, blocosDoDia]
@@ -109,47 +117,58 @@ export const DashboardPage: React.FC = () => {
     return blocos.find((b) => b.nome === "Geral" || b.nome === "General");
   }, [blocos]);
 
+  // Resolve o bloco "Geral" (criando se necessário) quando não há bloco definido
+  const resolveBlocoId = async (blocoId: string): Promise<string | null> => {
+    if (blocoId !== "temp-id") return blocoId;
+    if (!user) return null;
+
+    // Safety double-check to avoid duplicate Geral block creation
+    const { data: existing } = await supabase
+      .from("blocos")
+      .select("id")
+      .eq("usuario_id", user.id)
+      .eq("nome", "Geral")
+      .maybeSingle();
+
+    if (existing) return existing.id;
+
+    const { data, error } = await supabase
+      .from("blocos")
+      .insert({
+        usuario_id: user.id,
+        nome: "Geral",
+        descricao: language === "en" ? "Global Tasks" : "Tarefas Gerais",
+        categoria: "Personal",
+        icone: "📌",
+        ativo: true,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data.id;
+  };
+
   const handleCreateTask = async (taskData: Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">) => {
     try {
-      let targetBlocoId = taskData.bloco_id;
-      if (targetBlocoId === "temp-id") {
-        if (!user) return;
-        
-        // Safety double-check to avoid duplicate Geral block creation
-        const { data: existing } = await supabase
-          .from("blocos")
-          .select("id")
-          .eq("usuario_id", user.id)
-          .eq("nome", "Geral")
-          .maybeSingle();
-
-        if (existing) {
-          targetBlocoId = existing.id;
-        } else {
-          const { data, error } = await supabase
-            .from("blocos")
-            .insert({
-              usuario_id: user.id,
-              nome: "Geral",
-              descricao: language === "en" ? "Global Tasks" : "Tarefas Gerais",
-              categoria: "Personal",
-              icone: "📌",
-              ativo: true,
-            })
-            .select()
-            .single();
-
-          if (error) throw error;
-          targetBlocoId = data.id;
-        }
-      }
+      const targetBlocoId = await resolveBlocoId(taskData.bloco_id);
+      if (!targetBlocoId) return;
 
       await createTask({
         ...taskData,
         bloco_id: targetBlocoId,
         prazo_data: today,
+        // Tarefa já feita: registra como concluída agora com contexto 'feito_hoje'
+        ...(isDoneMode
+          ? {
+              status: "concluida",
+              concluido_em: new Date().toISOString(),
+              contexto: "feito_hoje",
+            }
+          : {}),
       });
       setIsTaskModalOpen(false);
+      setIsDoneMode(false);
     } catch (err) {
       console.error("Erro ao criar task global:", err);
     }
@@ -161,46 +180,42 @@ export const DashboardPage: React.FC = () => {
       await updateTask(selectedTask.id, taskData);
       setIsTaskModalOpen(false);
       setSelectedTask(null);
+      setIsDoneMode(false);
     } catch (err) {
       console.error("Erro ao atualizar task:", err);
     }
   };
 
+  const handleClearDoneToday = async () => {
+    try {
+      await Promise.all(doneTodayTasks.map((t) => deleteTask(t.id)));
+      setIsClearDoneModalOpen(false);
+    } catch (err) {
+      console.error("Erro ao limpar tarefas feitas:", err);
+    }
+  };
+
   return (
     <div className="space-y-8 pb-16">
-      {/* Horizontal layout: Active Task + Day Plan */}
+      {/* Horizontal layout: Done Today + Day Plan */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Active Task Card */}
-        {activeTask ? (
-          <Card>
-            <div className="flex items-center gap-4">
-              <Clock size={24} className="text-primary" />
-              <div className="flex-1">
-                <p className="text-label-md text-on-surface-variant mb-1">
-                  {t("dashboard.activeTask")}
-                </p>
-                <h2 className="text-headline-sm text-on-surface font-medium">
-                  {activeTask.titulo}
-                </h2>
-                <p className="text-label-sm text-on-surface-variant mt-1">
-                  {blocos.find((b) => b.id === activeTask.bloco_id)?.nome ||
-                    (language === "en" ? "No block" : "Sem bloco")}
-                </p>
-              </div>
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <div className="text-center py-8">
-              <p className="text-headline-sm text-on-surface mb-2 font-playfair">
-                {t("dashboard.noActiveTask")}
-              </p>
-              <p className="text-body-sm text-on-surface-variant">
-                {t("dashboard.chooseTask")}
-              </p>
-            </div>
-          </Card>
-        )}
+        {/* Done Today: tarefas já executadas */}
+        <DoneTodaySection
+          tasks={doneTodayTasks}
+          blocos={blocos}
+          onAdd={() => {
+            setSelectedTask(null);
+            setIsDoneMode(true);
+            setIsTaskModalOpen(true);
+          }}
+          onEdit={(task) => {
+            setSelectedTask(task);
+            setIsDoneMode(true);
+            setIsTaskModalOpen(true);
+          }}
+          onDelete={setTaskToDelete}
+          onClear={() => setIsClearDoneModalOpen(true)}
+        />
 
         {/* Day Plan */}
         <DayPlanSection
@@ -433,11 +448,13 @@ export const DashboardPage: React.FC = () => {
           onClose={() => {
             setIsTaskModalOpen(false);
             setSelectedTask(null);
+            setIsDoneMode(false);
           }}
           onSubmit={selectedTask ? handleUpdateTask : handleCreateTask}
           initialTask={selectedTask || undefined}
           blocoId={selectedTask?.bloco_id || (blocosDoDia.length > 0 ? blocosDoDia[0].bloco_id : geralBloco?.id) || "temp-id"}
           loading={tasksLoading}
+          completedMode={isDoneMode}
         />
       )}
 
@@ -456,6 +473,14 @@ export const DashboardPage: React.FC = () => {
         }}
         title={t("block.deleteConfirm")}
         message={t("block.deleteConfirm")}
+      />
+
+      <ConfirmModal
+        isOpen={isClearDoneModalOpen}
+        onClose={() => setIsClearDoneModalOpen(false)}
+        onConfirm={handleClearDoneToday}
+        title={t("dashboard.clearDone")}
+        message={t("dashboard.clearDoneConfirm")}
       />
 
       {isEventModalOpen && (

@@ -73,23 +73,24 @@ export const CaptureDesvioModal: React.FC<CaptureDesvioModalProps> = ({
 
           {/* Texto */}
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
+            <label htmlFor="desvio-texto" className="block text-label-md text-on-surface-variant mb-2">
               {t("deviation.placeholder")}
             </label>
             <TextareaComImagens
+              id="desvio-texto"
               value={texto}
               onChange={setTexto}
               images={textoImagens}
               onImagesChange={setTextoImagens}
               autoFocus
-              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors resize-none h-20"
+              className="w-full px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors resize-y min-h-[80px]"
               placeholder={t("deviation.placeholderText")}
             />
           </div>
 
           {/* Error */}
           {error && (
-            <div className="p-3 bg-error-container border border-error rounded-lg">
+            <div role="alert" className="p-3 bg-error-container border border-error rounded-lg">
               <p className="text-body-sm text-on-error-container">{error}</p>
             </div>
           )}
@@ -99,14 +100,14 @@ export const CaptureDesvioModal: React.FC<CaptureDesvioModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors font-medium"
             >
               {t("deviation.back")}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container transition-colors font-medium disabled:opacity-50"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? t("deviation.saving") : t("deviation.save")}
             </button>

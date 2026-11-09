@@ -28,6 +28,7 @@ export const HojePage: React.FC = () => {
     const blocosDoDiaIds = new Set(blocosDoDia.map((b) => b.bloco_id));
     return tasks.filter(
       (t) =>
+        t.contexto !== "feito_hoje" &&
         (!t.prazo_data || t.prazo_data === today) &&
         t.status !== "concluida" &&
         blocosDoDiaIds.has(t.bloco_id)

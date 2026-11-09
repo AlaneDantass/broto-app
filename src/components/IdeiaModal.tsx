@@ -72,63 +72,68 @@ export const IdeiaModal: React.FC<IdeiaModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Título */}
         <div>
-          <label className="block text-label-md text-on-surface mb-2">
+          <label htmlFor="ideia-titulo" className="block text-label-md text-on-surface mb-2">
             {t("idea.titleLabel")}
           </label>
           <input
+            id="ideia-titulo"
             type="text"
             value={titulo}
             onChange={(e) => setTitulo(e.target.value)}
             placeholder={t("idea.titlePlaceholder")}
-            className="w-full px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
+            className="w-full min-h-[42px] px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
             disabled={submitting}
+            required
             autoFocus
           />
         </div>
 
         {/* Descrição */}
         <div>
-          <label className="block text-label-md text-on-surface mb-2">
+          <label htmlFor="ideia-descricao" className="block text-label-md text-on-surface mb-2">
             {language === "en" ? "Description (optional)" : "Descrição (opcional)"}
           </label>
           <TextareaComImagens
+            id="ideia-descricao"
             value={descricao}
             onChange={setDescricao}
             images={descricaoImagens}
             onImagesChange={setDescricaoImagens}
             placeholder={t("idea.descPlaceholder")}
             rows={3}
-            className="w-full px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary resize-none"
+            className="w-full min-h-[80px] px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary resize-y"
             disabled={submitting}
           />
         </div>
 
         {/* URL da Imagem */}
         <div>
-          <label className="block text-label-md text-on-surface mb-2">
+          <label htmlFor="ideia-imagem-url" className="block text-label-md text-on-surface mb-2">
             {language === "en" ? "Image URL (optional)" : "URL da Imagem (opcional)"}
           </label>
           <input
+            id="ideia-imagem-url"
             type="url"
             value={imagemUrl}
             onChange={(e) => setImagemUrl(e.target.value)}
             placeholder="https://..."
-            className="w-full px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
+            className="w-full min-h-[42px] px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
             disabled={submitting}
           />
         </div>
 
         {/* Tag */}
         <div>
-          <label className="block text-label-md text-on-surface mb-2">
+          <label htmlFor="ideia-tag" className="block text-label-md text-on-surface mb-2">
             {language === "en" ? "Tag (optional)" : "Tag (opcional)"}
           </label>
           <input
+            id="ideia-tag"
             type="text"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             placeholder={language === "en" ? "e.g. Someday, Inspiration..." : "ex: Algum dia, Inspiração..."}
-            className="w-full px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
+            className="w-full min-h-[42px] px-4 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary"
             disabled={submitting}
           />
         </div>
@@ -139,14 +144,14 @@ export const IdeiaModal: React.FC<IdeiaModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="flex-1 px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors disabled:opacity-50"
+            className="flex-1 min-h-[42px] px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t("inbox.cancel")}
           </button>
           <button
             type="submit"
             disabled={submitting || !titulo.trim() || loading}
-            className="flex-1 px-4 py-2 bg-tertiary text-on-tertiary rounded-lg text-label-md font-medium hover:bg-tertiary-container transition-colors disabled:opacity-50"
+            className="flex-1 min-h-[42px] px-4 py-2 bg-tertiary text-on-tertiary rounded-lg text-label-md font-medium hover:bg-tertiary-container hover:text-on-tertiary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? t("idea.saving") : ideia ? (language === "en" ? "Update" : "Atualizar") : t("inbox.create")}
           </button>

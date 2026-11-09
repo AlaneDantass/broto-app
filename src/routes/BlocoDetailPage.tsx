@@ -5,7 +5,7 @@ import { useTasks } from "../hooks/useTasks";
 import { useLanguage } from "../contexts/LanguageContext";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { getNextOrderForPriority, getPriorityColor, getPriorityLabel } from "../utils/taskOrder";
 import { usePomodoroTimer } from "../hooks/usePomodoroTimer";
 import {
@@ -43,6 +43,7 @@ export const BlocoDetailPage: React.FC = () => {
   const [blocoFromDb, setBlocoFromDb] = useState<Bloco | null>(null);
   const [loadingBloco, setLoadingBloco] = useState(true);
   const [isCompletedExpanded, setIsCompletedExpanded] = useState(false);
+  const [isConfirmClearCompletedOpen, setIsConfirmClearCompletedOpen] = useState(false);
   const [currentPomodoroTask, setCurrentPomodoroTask] = useState<Task | null>(null);
   const [isInSessionMode, setIsInSessionMode] = useState(false);
   const [isSessionMinimized, setIsSessionMinimized] = useState(false);
@@ -215,10 +216,29 @@ export const BlocoDetailPage: React.FC = () => {
     }
   };
 
-  // Organize tasks by status
-  const pendingTasks = tasks.filter((t) => t.status === "pendente");
-  const inProgressTasks = tasks.filter((t) => t.status === "em_andamento");
-  const completedTasks = tasks.filter((t) => t.status === "concluida");
+  // Organize tasks by status (excluindo as tarefas rápidas do "Feito Hoje")
+  const pendingTasks = tasks.filter((t) => t.status === "pendente" && t.contexto !== "feito_hoje");
+  const inProgressTasks = tasks.filter((t) => t.status === "em_andamento" && t.contexto !== "feito_hoje");
+
+  // Ocultar tarefas concluídas há mais de 2 dias (48 horas) e excluir tarefas do feito_hoje
+  const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+  const completedTasks = tasks.filter((t) => {
+    if (t.status !== "concluida" || t.contexto === "feito_hoje") return false;
+    if (t.concluido_em) {
+      const age = Date.now() - new Date(t.concluido_em).getTime();
+      if (age > TWO_DAYS_MS) return false;
+    }
+    return true;
+  });
+
+  const handleClearCompletedTasks = async () => {
+    try {
+      await Promise.all(completedTasks.map((t) => deleteTask(t.id)));
+      setIsConfirmClearCompletedOpen(false);
+    } catch (err) {
+      console.error("Erro ao limpar tarefas concluídas:", err);
+    }
+  };
 
   // Helper to organize tasks by priority
   const organizeByPriority = (taskList: Task[]) => {
@@ -451,13 +471,23 @@ export const BlocoDetailPage: React.FC = () => {
             {/* Concluída (Completed) - Collapsible */}
             {completedTasks.length > 0 && (
               <div>
-                <button
-                  onClick={() => setIsCompletedExpanded(!isCompletedExpanded)}
-                  className="flex items-center gap-2 text-headline-sm text-on-surface-variant mb-4 font-playfair hover:text-on-surface transition-colors"
-                >
-                  {isCompletedExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                  {t("block.completed")} ({completedTasks.length})
-                </button>
+                <div className="flex items-center justify-between mb-4">
+                  <button
+                    onClick={() => setIsCompletedExpanded(!isCompletedExpanded)}
+                    className="flex items-center gap-2 text-headline-sm text-on-surface-variant font-playfair hover:text-on-surface transition-colors"
+                  >
+                    {isCompletedExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                    {t("block.completed")} ({completedTasks.length})
+                  </button>
+                  <button
+                    onClick={() => setIsConfirmClearCompletedOpen(true)}
+                    className="text-xs text-on-surface-variant hover:text-error px-2.5 py-1 rounded hover:bg-surface-container-high transition-colors font-medium flex items-center gap-1.5 border border-outline-variant/60"
+                    title={t("block.clearCompleted")}
+                  >
+                    <Trash2 size={13} />
+                    <span>{t("common.clear")}</span>
+                  </button>
+                </div>
                 {isCompletedExpanded && (
                   <div className="space-y-6">
                   {(() => {
@@ -551,6 +581,14 @@ export const BlocoDetailPage: React.FC = () => {
         }}
         title={t("block.deleteConfirm")}
         message={t("block.deleteConfirm")}
+      />
+
+      <ConfirmModal
+        isOpen={isConfirmClearCompletedOpen}
+        onClose={() => setIsConfirmClearCompletedOpen(false)}
+        onConfirm={handleClearCompletedTasks}
+        title={t("block.clearCompleted")}
+        message={t("block.clearCompletedConfirm")}
       />
 
       {/* Pomodoro Session Screen (Fullscreen) */}

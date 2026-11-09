@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { getImageFromClipboard, resizeImageFile } from "../utils/imagePaste";
 
 interface TextareaComImagensProps {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   images: string[];
@@ -15,6 +16,7 @@ interface TextareaComImagensProps {
 }
 
 export const TextareaComImagens: React.FC<TextareaComImagensProps> = ({
+  id,
   value,
   onChange,
   images,
@@ -41,6 +43,7 @@ export const TextareaComImagens: React.FC<TextareaComImagensProps> = ({
   return (
     <div>
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onPaste={handlePaste}
@@ -56,15 +59,16 @@ export const TextareaComImagens: React.FC<TextareaComImagensProps> = ({
             <div key={i} className="relative group">
               <img
                 src={src}
-                alt="Imagem colada"
+                alt={`Imagem anexada ${i + 1}`}
                 className="w-16 h-16 object-cover rounded-lg border border-outline-variant"
               />
               <button
                 type="button"
+                aria-label={`Remover imagem ${i + 1}`}
                 onClick={() => removeImage(i)}
-                className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-error text-on-error flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-error text-on-error flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
               >
-                <X size={12} />
+                <X size={12} aria-hidden="true" />
               </button>
             </div>
           ))}
