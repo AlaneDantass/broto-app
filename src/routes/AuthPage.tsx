@@ -109,25 +109,25 @@ export const AuthPage: React.FC = () => {
   }
 
   return (
-    <div className="relative min-h-screen flex">
+    <div className="relative min-h-screen flex items-center justify-center">
       <AuthVideoBackground />
-      {/* Left: Illustration in organic blob */}
-      <div className="relative z-10 hidden md:flex md:w-1/2 items-center justify-center p-12">
-        <div className="relative w-80 h-96 rounded-full bg-surface-container-high shadow-lg flex items-center justify-center overflow-hidden">
-          {/* Placeholder for botanical illustration */}
-          <div className="text-center">
-            <Logo className="w-16 h-16 mx-auto mb-4" />
-            <h1 className="text-headline-md font-playfair text-on-surface mb-2">
-              {t("auth.title")}
-            </h1>
-
+      <div className="relative z-10 w-full max-w-[1540px] mx-auto grid grid-cols-1 md:grid-cols-2 md:gap-x-[14%] items-center px-6 py-8 md:px-16 md:py-12">
+        {/* Left: Illustration in organic blob */}
+        <div className="hidden md:flex items-center justify-center">
+          <div className="relative w-80 h-96 rounded-full bg-surface-container-high shadow-lg flex items-center justify-center overflow-hidden">
+            {/* Placeholder for botanical illustration */}
+            <div className="text-center">
+              <Logo className="w-16 h-16 mx-auto mb-4" />
+              <h1 className="text-headline-md font-playfair text-on-surface mb-2">
+                {t("auth.title")}
+              </h1>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Right: Form */}
-      <div className="relative z-10 w-full md:w-1/2 flex items-center justify-center p-8">
-        <div className="w-full max-w-sm bg-surface rounded-2xl shadow-lg p-8 max-h-[calc(100vh-4rem)] overflow-y-auto">
+        {/* Right: Form (+40% largura e espaçamento lateral) */}
+        <div className="w-full flex items-center justify-center">
+          <div className="w-full max-w-[33.6rem] bg-surface rounded-2xl shadow-lg py-8 px-8 sm:px-11 max-h-[calc(100vh-4rem)] overflow-y-auto">
           <h2 className="text-headline-md font-playfair text-on-surface mb-2">
             {mode === "login" ? t("auth.login") : t("auth.signup")}
           </h2>
@@ -295,6 +295,7 @@ export const AuthPage: React.FC = () => {
               Termos de Serviço
             </Link>
           </div>
+        </div>
         </div>
       </div>
     </div>
