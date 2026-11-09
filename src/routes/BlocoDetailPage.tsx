@@ -250,21 +250,21 @@ export const BlocoDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 md:space-y-8 pb-16">
       {/* Header */}
       <div>
         <button
           onClick={() => navigate("/galeria")}
-          className="text-primary hover:underline text-body-sm mb-4"
+          className="text-primary hover:underline text-body-sm mb-3 md:mb-4 inline-flex items-center min-h-[36px]"
         >
           {t("block.backToGallery")}
         </button>
         <div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 md:gap-4">
             <div style={{
               backgroundColor: bloco.icone || "#D8ABDC",
-              width: isTaskModalOpen ? 27 : 38,
-              height: isTaskModalOpen ? 27 : 38,
+              width: isTaskModalOpen ? 24 : 30,
+              height: isTaskModalOpen ? 24 : 30,
               borderRadius: 8,
               display: "flex",
               alignItems: "center",
@@ -272,7 +272,7 @@ export const BlocoDetailPage: React.FC = () => {
               flexShrink: 0,
               transition: "width 0.3s ease, height 0.3s ease"
             }} />
-            <h1 className="text-headline-lg text-on-surface font-playfair">
+            <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface font-playfair">
               {bloco.nome.replace(/^#[A-F0-9]{6}\s+/, "")}
             </h1>
           </div>

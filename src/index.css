@@ -414,3 +414,9 @@
 .vw-plugin-wrapper > * {
   pointer-events: auto !important;
 }
+
+@media (max-width: 767px) {
+  [vw] {
+    bottom: 76px !important;
+  }
+}

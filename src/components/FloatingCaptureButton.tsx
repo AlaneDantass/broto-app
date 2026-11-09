@@ -34,7 +34,7 @@ export const FloatingCaptureButton: React.FC = () => {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-8 right-8 w-16 h-16 bg-primary text-on-primary rounded-full shadow-lg hover:bg-primary-container transition-colors flex items-center justify-center z-40"
+        className="hidden md:flex fixed bottom-8 right-8 w-16 h-16 bg-primary text-on-primary rounded-full shadow-lg hover:bg-primary-container transition-colors items-center justify-center z-40"
         title={t("thought.capture")}
       >
         <MessageCircle size={28} />

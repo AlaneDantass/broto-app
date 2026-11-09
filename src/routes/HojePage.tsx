@@ -69,17 +69,22 @@ export const HojePage: React.FC = () => {
   const capitalizedDate = dateFormatted.charAt(0).toUpperCase() + dateFormatted.slice(1);
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto h-full flex flex-col">
-      <div className="flex items-center gap-4">
+    <div className="space-y-5 md:space-y-6 max-w-4xl mx-auto h-full flex flex-col">
+      <div className="flex items-center gap-3 md:gap-4">
         <button
           onClick={() => navigate(-1)}
-          className="p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant"
+          aria-label={t("dashboard.back")}
+          className="min-w-[44px] min-h-[44px] p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant flex items-center justify-center"
         >
-          <ArrowLeft size={24} />
+          <ArrowLeft size={22} aria-hidden="true" />
         </button>
         <div>
-          <h1 className="text-display-sm text-on-surface font-playfair">Hoje</h1>
-          <p className="text-body-lg text-on-surface-variant capitalize">{capitalizedDate}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-on-surface-variant">
+            {capitalizedDate}
+          </p>
+          <h1 className="text-headline-lg-mobile md:text-display-sm text-on-surface font-playfair">
+            {t("dashboard.title")}
+          </h1>
         </div>
       </div>
 

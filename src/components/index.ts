@@ -1,5 +1,6 @@
 export { Sidebar } from "./Sidebar";
 export { SidebarNew } from "./SidebarNew";
+export { BottomTabBar } from "./BottomTabBar";
 export { FloatingCaptureButton } from "./FloatingCaptureButton";
 export { ExpandToggleIcon } from "./ExpandToggleIcon";
 export { Modal } from "./Modal";

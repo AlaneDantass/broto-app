@@ -102,7 +102,7 @@ export const SidebarNew: React.FC = () => {
 
   return (
     <div
-      className={`bg-sidebar rounded-2xl shadow-lg flex flex-col gap-1.5 p-2.5 transition-all duration-300 flex-shrink-0 ${
+      className={`hidden md:flex bg-sidebar rounded-2xl shadow-lg flex-col gap-1.5 p-2.5 transition-all duration-300 flex-shrink-0 ${
         isExpanded ? "w-56" : "w-20"
       }`}
     >

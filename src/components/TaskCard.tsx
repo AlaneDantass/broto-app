@@ -53,32 +53,41 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
 
   return (
     <div
-      className={`p-4 bg-surface-container border border-outline-variant rounded-lg transition-all hover:bg-surface-container-high ${
+      className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
         isCompleted ? "opacity-60" : ""
       }`}
     >
       {/* Header */}
-      <div className="flex items-start gap-4">
-        {/* Status toggle - Checkbox */}
+      <div className="flex items-start gap-3 md:gap-4">
+        {/* Status toggle - Checkbox with >=44x44px touch target on mobile */}
         <button
           onClick={(e) => {
             e.stopPropagation();
             onToggle?.();
           }}
-          className={`flex-shrink-0 flex items-center justify-center w-6 h-6 border-2 rounded transition-all cursor-pointer ${
+          aria-label={
             isCompleted
-              ? "border-[#6B705C] bg-[#6B705C] hover:bg-[#525647] hover:border-[#525647]"
-              : "border-[#A5A58D] bg-transparent hover:border-[#6B705C]"
-          } mt-0.5`}
+              ? `${t("common.unmark")}: ${task.titulo}`
+              : `${t("common.markComplete")}: ${task.titulo}`
+          }
+          className="flex-shrink-0 -m-2.5 p-2.5 flex items-center justify-center cursor-pointer"
           title={isCompleted ? t("common.unmark") : t("common.markComplete")}
         >
-          {isCompleted && <Check size={14} className="text-white stroke-[3]" />}
+          <span
+            className={`flex items-center justify-center w-5 h-5 md:w-6 md:h-6 border-2 rounded-md md:rounded transition-all ${
+              isCompleted
+                ? "border-[#6B705C] bg-[#6B705C] hover:bg-[#525647] hover:border-[#525647]"
+                : "border-[#A5A58D] bg-transparent hover:border-[#6B705C]"
+            }`}
+          >
+            {isCompleted && <Check size={14} className="text-white stroke-[3]" aria-hidden="true" />}
+          </span>
         </button>
 
         {/* Content */}
         <div className="flex-1 min-w-0">
           <h3
-            className={`text-body-md font-medium mb-2 ${
+            className={`text-body-md font-medium mb-1.5 md:mb-2 ${
               isCompleted
                 ? "line-through text-on-surface-variant"
                 : "text-on-surface"
@@ -176,7 +185,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
           {task.status !== "concluida" && onStartPomodoro && (
             <button
               onClick={(e) => {
@@ -184,9 +193,10 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                 onStartPomodoro();
               }}
               title="Iniciar Pomodoro"
+              aria-label={`Iniciar Pomodoro: ${task.titulo}`}
               className="p-2 text-amber-600 hover:bg-amber-50 rounded transition-colors"
             >
-              <Play size={18} />
+              <Play size={18} aria-hidden="true" />
             </button>
           )}
 
@@ -197,9 +207,10 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                 onFocus();
               }}
               title={t("common.focusMode")}
-              className="p-2 text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
+              aria-label={`${t("common.focusMode")}: ${task.titulo}`}
+              className="hidden md:inline-flex p-2 text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
             >
-              <Zap size={18} />
+              <Zap size={18} aria-hidden="true" />
             </button>
           )}
 
@@ -210,9 +221,10 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                 onEdit();
               }}
               title={t("common.edit")}
-              className="p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
+              aria-label={`${t("common.edit")}: ${task.titulo}`}
+              className="hidden md:inline-flex p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
             >
-              <Edit2 size={18} />
+              <Edit2 size={18} aria-hidden="true" />
             </button>
           )}
 
@@ -223,23 +235,26 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                 onDelete();
               }}
               title={t("common.delete")}
-              className="p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
+              aria-label={`${t("common.delete")}: ${task.titulo}`}
+              className="hidden md:inline-flex p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
             >
-              <Trash2 size={18} />
+              <Trash2 size={18} aria-hidden="true" />
             </button>
           )}
 
-          {/* Mover Tarefa (Kebab Menu) */}
+          {/* Menu contextual (no mobile agrega Editar / Foco / Excluir + Mover; no desktop mantém Mover) */}
           <div className="relative">
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 setShowMoveMenu(!showMoveMenu);
               }}
-              title="Mover tarefa"
-              className="p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
+              title="Mais ações"
+              aria-label={`Mais ações: ${task.titulo}`}
+              aria-expanded={showMoveMenu}
+              className="min-w-[36px] min-h-[36px] p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors flex items-center justify-center"
             >
-              <MoreVertical size={18} />
+              <MoreVertical size={18} aria-hidden="true" />
             </button>
             {showMoveMenu && (
               <>
@@ -252,10 +267,53 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                   }}
                 />
                 <div
-                  className="absolute right-0 top-full mt-1 w-48 bg-surface rounded-lg shadow-lg border border-outline-variant z-20 py-1"
+                  className="absolute right-0 top-full mt-1 w-52 bg-surface rounded-xl shadow-lg border border-outline-variant z-20 py-1"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="px-3 py-2 text-label-xs font-semibold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant">
+                  {/* Ações rápidas visíveis no mobile */}
+                  <div className="md:hidden border-b border-outline-variant/60 pb-1 mb-1">
+                    {task.status !== "concluida" && onFocus && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMoveMenu(false);
+                          onFocus();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
+                      >
+                        <Zap size={15} aria-hidden="true" />
+                        {t("common.focusMode")}
+                      </button>
+                    )}
+                    {onEdit && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMoveMenu(false);
+                          onEdit();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
+                      >
+                        <Edit2 size={15} aria-hidden="true" />
+                        {t("common.edit")}
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMoveMenu(false);
+                          onDelete();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-body-sm text-error hover:bg-error-container/40 flex items-center gap-2.5"
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        {t("common.delete")}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="px-3 py-1.5 text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/60">
                     Mover para...
                   </div>
                   <div className="max-h-48 overflow-y-auto">

@@ -77,10 +77,10 @@ export const TriagemPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-6 md:space-y-8 pb-16">
       {/* Header */}
       <div>
-        <h1 className="text-headline-lg text-on-surface font-playfair">
+        <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface font-playfair">
           {t("inbox.title")}
         </h1>
       </div>

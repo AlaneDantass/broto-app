@@ -19,17 +19,18 @@ import { PerfilPage } from "./routes/PerfilPage";
 import { PrivacidadePage } from "./routes/PrivacidadePage";
 import { TermosPage } from "./routes/TermosPage";
 import { ConsentPage } from "./routes/ConsentPage";
-import { SidebarNew, FloatingCaptureButton, NotificationBell } from "./components";
+import { SidebarNew, BottomTabBar, FloatingCaptureButton, NotificationBell } from "./components";
 import { TransitionToast } from "./components/TransitionToast";
 import { supabase } from "./lib/supabase";
 import "./index.css";
 
 const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex h-screen bg-surface gap-4 p-4">
+  <div className="flex flex-col md:flex-row h-screen bg-surface md:gap-4 md:p-4">
     <SidebarNew />
-    <main className="flex-1 overflow-auto rounded-2xl bg-surface">
-      <div className="p-8 w-full h-full">{children}</div>
+    <main className="flex-1 overflow-auto md:rounded-2xl bg-surface">
+      <div className="px-5 pt-6 pb-28 md:p-8 w-full min-h-full">{children}</div>
     </main>
+    <BottomTabBar />
     <FloatingCaptureButton />
     <NotificationBell />
   </div>

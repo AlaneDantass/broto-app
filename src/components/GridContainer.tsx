@@ -11,7 +11,7 @@ export const GridContainer: React.FC<GridContainerProps> = ({
 }) => {
   return (
     <div
-      className={`bg-grid-container rounded-lg border border-outline-variant p-6 shadow-sm ${className}`}
+      className={`bg-transparent border-0 p-0 shadow-none md:bg-grid-container md:rounded-lg md:border md:border-outline-variant md:p-6 md:shadow-sm ${className}`}
     >
       {children}
     </div>
