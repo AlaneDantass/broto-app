@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Logo } from "../components/Logo";
+import { AuthVideoBackground } from "../components/AuthVideoBackground";
+import { PasswordCreator, isPasswordValid } from "../components/PasswordCreator";
 import { useLanguage } from "../contexts/LanguageContext";
+import { getAuthErrorMessage } from "../utils/authErrors";
 
 type AuthMode = "login" | "signup";
 
@@ -24,9 +27,8 @@ export const AuthPage: React.FC = () => {
     try {
       await signInWithOAuth(provider);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : `Erro ao entrar com o ${provider}. Tente novamente.`
-      );
+      console.error(`Erro ao entrar com o ${provider}:`, err);
+      setError(getAuthErrorMessage(err, language, "oauth", provider));
     } finally {
       setLoading(false);
     }
@@ -42,6 +44,15 @@ export const AuthPage: React.FC = () => {
         await signIn(email, password);
         navigate("/");
       } else {
+        if (!isPasswordValid(password)) {
+          setError(
+            language === "en"
+              ? "Your password doesn't meet all the requirements yet."
+              : "Sua senha ainda não atende a todos os requisitos."
+          );
+          setLoading(false);
+          return;
+        }
         if (password !== confirmPassword) {
           setError("As senhas não conferem");
           setLoading(false);
@@ -51,9 +62,8 @@ export const AuthPage: React.FC = () => {
         setIsEmailSent(true);
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erro ao autenticar. Tente novamente."
-      );
+      console.error(`Erro no ${mode === "login" ? "login" : "cadastro"}:`, err);
+      setError(getAuthErrorMessage(err, language, mode));
     } finally {
       setLoading(false);
     }
@@ -61,8 +71,9 @@ export const AuthPage: React.FC = () => {
 
   if (isEmailSent) {
     return (
-      <div className="min-h-screen bg-surface flex items-center justify-center p-8">
-        <div className="w-full max-w-md text-center bg-surface-container rounded-xl p-8 shadow-sm border border-outline-variant">
+      <div className="relative min-h-screen flex items-center justify-center p-8">
+        <AuthVideoBackground />
+        <div className="relative z-10 w-full max-w-md text-center bg-surface-container rounded-xl p-8 shadow-sm border border-outline-variant">
           <Logo className="w-16 h-16 mx-auto mb-4" />
           <h2 className="text-headline-md font-playfair text-on-surface mb-4">
             {t("auth.confirmEmailTitle")}
@@ -98,9 +109,10 @@ export const AuthPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-surface flex">
+    <div className="relative min-h-screen flex">
+      <AuthVideoBackground />
       {/* Left: Illustration in organic blob */}
-      <div className="hidden md:flex md:w-1/2 items-center justify-center p-12 bg-gradient-to-br from-surface-container to-surface">
+      <div className="relative z-10 hidden md:flex md:w-1/2 items-center justify-center p-12">
         <div className="relative w-80 h-96 rounded-full bg-surface-container-high shadow-lg flex items-center justify-center overflow-hidden">
           {/* Placeholder for botanical illustration */}
           <div className="text-center">
@@ -114,14 +126,19 @@ export const AuthPage: React.FC = () => {
       </div>
 
       {/* Right: Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-8">
-        <div className="w-full max-w-sm">
+      <div className="relative z-10 w-full md:w-1/2 flex items-center justify-center p-8">
+        <div className="w-full max-w-sm bg-surface rounded-2xl shadow-lg p-8 max-h-[calc(100vh-4rem)] overflow-y-auto">
           <h2 className="text-headline-md font-playfair text-on-surface mb-2">
             {mode === "login" ? t("auth.login") : t("auth.signup")}
           </h2>
 
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6"
+            aria-busy={loading}
+          >
+            <fieldset disabled={loading} className="space-y-6 min-w-0 border-0 p-0 m-0">
             {/* Email */}
             <div>
               <label className="block text-label-md text-on-surface-variant mb-2">
@@ -138,19 +155,27 @@ export const AuthPage: React.FC = () => {
             </div>
 
             {/* Password */}
-            <div>
-              <label className="block text-label-md text-on-surface-variant mb-2">
-                {t("auth.password")}
-              </label>
-              <input
-                type="password"
+            {mode === "signup" ? (
+              <PasswordCreator
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full px-4 py-3 bg-surface-container-low border-b border-outline-variant focus:border-primary text-on-surface placeholder-on-surface-variant transition-colors"
-                placeholder="••••••••"
+                onChange={setPassword}
+                label={t("auth.password")}
               />
-            </div>
+            ) : (
+              <div>
+                <label className="block text-label-md text-on-surface-variant mb-2">
+                  {t("auth.password")}
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 bg-surface-container-low border-b border-outline-variant focus:border-primary text-on-surface placeholder-on-surface-variant transition-colors"
+                  placeholder="••••••••"
+                />
+              </div>
+            )}
 
             {/* Confirm Password (Signup only) */}
             {mode === "signup" && (
@@ -171,7 +196,10 @@ export const AuthPage: React.FC = () => {
 
             {/* Error Message */}
             {error && (
-              <div className="p-4 bg-error-container border border-error rounded-lg">
+              <div
+                role="alert"
+                className="p-4 bg-error-container border border-error rounded-lg"
+              >
                 <p className="text-body-sm text-on-error-container">{error}</p>
               </div>
             )}
@@ -179,14 +207,30 @@ export const AuthPage: React.FC = () => {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={loading}
-              className="w-full py-3 bg-primary text-on-primary rounded-full font-dm-sans font-medium text-body-md hover:bg-primary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={loading || (mode === "signup" && !isPasswordValid(password))}
+              className="w-full py-3 bg-primary text-on-primary rounded-full font-dm-sans font-medium text-body-md hover:bg-primary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {loading
-                ? "..."
-                : mode === "login"
-                  ? t("auth.login")
-                  : t("auth.signup")}
+              {loading ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="w-4 h-4 rounded-full border-2 border-on-primary/40 border-t-on-primary animate-spin"
+                  />
+                  <span>
+                    {mode === "login"
+                      ? language === "en"
+                        ? "Signing in..."
+                        : "Entrando..."
+                      : language === "en"
+                        ? "Creating account..."
+                        : "Criando conta..."}
+                  </span>
+                </>
+              ) : mode === "login" ? (
+                t("auth.login")
+              ) : (
+                t("auth.signup")
+              )}
             </button>
 
             {/* Divider */}
@@ -224,6 +268,7 @@ export const AuthPage: React.FC = () => {
                 GitHub
               </button>
             </div>
+            </fieldset>
           </form>
 
           {/* Toggle Mode */}
