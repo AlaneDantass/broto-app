@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { X, Pause, Play, Maximize2, Check, ChevronDown, Edit2 } from "lucide-react";
+import { X, Pause, Play, Check, ChevronDown, Edit2, Minimize2 } from "lucide-react";
 import type { Task } from "../types/database";
 import { useConfiguracoes } from "../hooks/useConfiguracoes";
 
@@ -41,6 +41,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
 }) => {
   const { config } = useConfiguracoes();
   const navigate = useNavigate();
+  const [isExitSheetOpen, setIsExitSheetOpen] = useState(false);
 
   if (!isActive) return null;
 
@@ -153,9 +154,11 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
             <Edit2 size={24} />
           </button>
           <button
-            onClick={onClose}
+            type="button"
+            onClick={() => setIsExitSheetOpen(true)}
             className={`p-2 rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
-            title="Fechar"
+            title="Encerrar ou minimizar sessão"
+            aria-label="Encerrar ou minimizar sessão"
           >
             <X size={24} />
           </button>
@@ -163,7 +166,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       </div>
 
       {/* Main Timer Area */}
-      <div className="flex-1 w-full pr-[288px] flex flex-col items-center justify-center z-10 relative">
+      <div className="flex-1 w-full md:pr-[288px] flex flex-col items-center justify-center z-10 relative">
         {/* Timer Ring */}
         <div className="relative w-80 h-80">
           <svg className="absolute inset-0" width="320" height="320" viewBox="0 0 320 320">
@@ -206,7 +209,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       </div>
 
       {/* Controls */}
-      <div className="absolute bottom-8 left-0 right-[288px] flex items-center justify-center gap-4 flex-wrap z-10">
+      <div className="absolute bottom-8 left-0 right-0 md:right-[288px] flex items-center justify-center gap-4 flex-wrap z-10 px-4">
         {isPaused ? (
           <button
             onClick={onResume}
@@ -237,7 +240,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       </div>
 
       {/* Sidebar */}
-      <div className="absolute right-8 top-24 bottom-24 w-64 bg-white/90 rounded-2xl p-6 flex flex-col gap-6 backdrop-blur-md shadow-xl z-10 border border-white/50">
+      <div className="hidden md:flex absolute right-8 top-24 bottom-24 w-64 bg-white/90 rounded-2xl p-6 flex-col gap-6 backdrop-blur-md shadow-xl z-10 border border-white/50">
         {/* Focus Time Today */}
         <div>
           <p className="text-label-sm text-on-surface-variant mb-2">Tempo de foco hoje</p>
@@ -287,6 +290,77 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
           )}
         </div>
       </div>
+
+      {/* Checkpoint de Saída de Sessão (VELTO & Grail pattern: Minimizar vs Encerrar) */}
+      {isExitSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setIsExitSheetOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pomodoro-exit-title"
+            className="w-full sm:max-w-md bg-surface text-on-surface rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl border border-outline-variant/60 space-y-5 animate-in fade-in duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sm:hidden flex justify-center -mt-2 mb-1">
+              <div className="w-10 h-1.5 rounded-full bg-outline-variant" />
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-on-surface-variant font-semibold">
+                SESSÃO EM ANDAMENTO · {formatTime(timeRemaining)} RESTANTES
+              </p>
+              <h3
+                id="pomodoro-exit-title"
+                className="text-title-lg font-playfair font-bold text-on-surface"
+              >
+                O que deseja fazer com este ciclo?
+              </h3>
+              <p className="text-body-sm text-on-surface-variant leading-relaxed">
+                Você pode minimizar a tela para continuar navegando no Broto com o cronômetro ativo em segundo plano, ou encerrar e zerar a sessão.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-1">
+              {onMinimize && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsExitSheetOpen(false);
+                    onMinimize();
+                  }}
+                  className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-primary text-on-primary font-semibold text-body-sm hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Minimize2 size={18} aria-hidden="true" />
+                  Minimizar (continuar em 2º plano)
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsExitSheetOpen(false);
+                  onClose();
+                }}
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-error/40 text-error hover:bg-error/10 font-medium text-body-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <X size={18} aria-hidden="true" />
+                Encerrar e zerar sessão
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsExitSheetOpen(false)}
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low text-body-sm font-medium transition-colors cursor-pointer"
+              >
+                Voltar ao foco
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body
   );

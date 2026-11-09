@@ -1,7 +1,7 @@
 import React from "react";
 import { Modal } from "./Modal";
 import { useLanguage } from "../contexts/LanguageContext";
-import { Trash2, X } from "lucide-react";
+import { Trash2, X, AlertTriangle } from "lucide-react";
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -12,6 +12,7 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   isDanger?: boolean;
+  confirmIcon?: React.ReactNode;
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
@@ -23,25 +24,41 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   confirmLabel,
   cancelLabel,
   isDanger = true,
+  confirmIcon,
 }) => {
   const { language } = useLanguage();
 
-  const defaultConfirmLabel = language === "en" ? "Delete" : "Remover";
+  const defaultConfirmLabel = isDanger
+    ? language === "en"
+      ? "Delete"
+      : "Remover"
+    : language === "en"
+    ? "Confirm"
+    : "Confirmar";
   const defaultCancelLabel = language === "en" ? "Cancel" : "Cancelar";
+
+  const resolvedIcon =
+    confirmIcon !== undefined ? (
+      confirmIcon
+    ) : isDanger ? (
+      <Trash2 size={18} aria-hidden="true" />
+    ) : (
+      <AlertTriangle size={18} aria-hidden="true" />
+    );
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
-      <div className="space-y-6 w-full max-w-sm">
-        <p className="text-body-md text-on-surface-variant">
+      <div className="space-y-6 w-full max-w-md">
+        <p className="text-body-md text-on-surface-variant leading-relaxed">
           {message}
         </p>
-        <div className="flex gap-3 justify-end pt-2">
+        <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:justify-end pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-label-md font-medium transition-colors flex items-center gap-2"
+            className="min-h-[44px] px-4 py-2.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl text-label-md font-medium transition-colors flex items-center justify-center gap-2"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
             {cancelLabel || defaultCancelLabel}
           </button>
           <button
@@ -50,9 +67,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               onConfirm();
               onClose();
             }}
-            className="px-4 py-2 bg-error text-white rounded-lg text-label-md font-medium hover:bg-opacity-90 transition-colors flex items-center gap-2"
+            className={`min-h-[44px] px-4 py-2.5 rounded-xl text-label-md font-medium transition-colors flex items-center justify-center gap-2 ${
+              isDanger
+                ? "bg-error text-white hover:bg-opacity-90"
+                : "bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container"
+            }`}
           >
-            <Trash2 size={18} />
+            {resolvedIcon}
             {confirmLabel || defaultConfirmLabel}
           </button>
         </div>

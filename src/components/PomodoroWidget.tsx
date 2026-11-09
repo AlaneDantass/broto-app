@@ -32,6 +32,7 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isConfirmingStop, setIsConfirmingStop] = useState(false);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
@@ -133,49 +134,81 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
             </button>
           )}
           <button
-            onClick={onStop}
+            type="button"
+            onClick={() => setIsConfirmingStop(true)}
             className={`p-1.5 rounded hover:bg-black/10 transition-colors`}
+            title="Encerrar cronômetro"
+            aria-label="Encerrar cronômetro"
           >
             <X size={16} className={textColor} />
           </button>
         </div>
       </div>
 
-      {/* Progress bar */}
-      <div className="mb-3 h-1.5 bg-white/50 rounded-full overflow-hidden relative z-10">
-        <div
-          className={`h-full ${accentColor} transition-all`}
-          style={{ width: `${progress}%` }}
-        />
-      </div>
+      {isConfirmingStop ? (
+        <div className="space-y-2.5 pt-1 relative z-10">
+          <p className={`text-label-sm font-medium text-center ${textColor}`}>
+            Encerrar e zerar o cronômetro atual?
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setIsConfirmingStop(false)}
+              className={`flex-1 py-2 rounded-lg bg-white/80 hover:bg-white ${textColor} font-semibold text-label-xs transition-colors`}
+            >
+              Continuar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsConfirmingStop(false);
+                onStop();
+              }}
+              className="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-label-xs transition-colors"
+            >
+              Encerrar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Progress bar */}
+          <div className="mb-3 h-1.5 bg-white/50 rounded-full overflow-hidden relative z-10">
+            <div
+              className={`h-full ${accentColor} transition-all`}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
 
-      {/* Timer */}
-      <div className={`text-center mb-4 relative z-10 ${textColor}`}>
-        <p className="font-playfair text-headline-sm drop-shadow-sm">
-          {formatTime(timeRemaining)}
-        </p>
-      </div>
+          {/* Timer */}
+          <div className={`text-center mb-4 relative z-10 ${textColor}`}>
+            <p className="font-playfair text-headline-sm drop-shadow-sm">
+              {formatTime(timeRemaining)}
+            </p>
+          </div>
 
-      {/* Controls */}
-      <div className="flex gap-2 justify-center relative z-10">
-        {isPaused ? (
-          <button
-            onClick={onResume}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg ${accentColor} ${textColor} font-medium text-label-sm hover:opacity-90 transition-opacity shadow-sm`}
-          >
-            <Play size={16} />
-            Retomar
-          </button>
-        ) : (
-          <button
-            onClick={onPause}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg ${accentColor} ${textColor} font-medium text-label-sm hover:opacity-90 transition-opacity shadow-sm`}
-          >
-            <Pause size={16} />
-            Pausar
-          </button>
-        )}
-      </div>
+          {/* Controls */}
+          <div className="flex gap-2 justify-center relative z-10">
+            {isPaused ? (
+              <button
+                onClick={onResume}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg ${accentColor} ${textColor} font-medium text-label-sm hover:opacity-90 transition-opacity shadow-sm`}
+              >
+                <Play size={16} />
+                Retomar
+              </button>
+            ) : (
+              <button
+                onClick={onPause}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg ${accentColor} ${textColor} font-medium text-label-sm hover:opacity-90 transition-opacity shadow-sm`}
+              >
+                <Pause size={16} />
+                Pausar
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>,
     document.body
   );
