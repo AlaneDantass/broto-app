@@ -27,6 +27,7 @@ export { TaskStatusIcon } from "./TaskStatusIcon";
 export { EventoModal } from "./EventoModal";
 export { ConfirmModal } from "./ConfirmModal";
 export { LogoutConfirmModal } from "./LogoutConfirmModal";
+export { PasswordCreator, isPasswordValid } from "./PasswordCreator";
 export { SkeletonLoader } from "./SkeletonLoader";
 export { GridContainer } from "./GridContainer";
 export { TextareaComImagens } from "./TextareaComImagens";
