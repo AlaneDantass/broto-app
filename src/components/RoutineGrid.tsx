@@ -8,6 +8,7 @@ import {
   Trash2,
   Calendar,
   CheckCircle2,
+  Check,
   Loader2,
   RefreshCw,
   ChevronLeft,
@@ -969,11 +970,11 @@ export const RoutineGrid: React.FC = () => {
             <button
               type="button"
               onClick={() => setWeekOffset((prev) => prev - 1)}
-              className="p-1 hover:bg-surface rounded text-on-surface-variant hover:text-on-surface transition-colors"
+              className="min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-colors"
               title="Semana anterior"
               aria-label="Semana anterior"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={18} aria-hidden="true" />
             </button>
             <span className="text-label-sm font-medium text-on-surface px-1 min-w-[130px] sm:min-w-[170px] text-center select-none">
               {formatWeekRange(selectedWeekStart, selectedWeekEnd)}
@@ -982,10 +983,10 @@ export const RoutineGrid: React.FC = () => {
               type="button"
               onClick={() => setWeekOffset(0)}
               disabled={weekOffset === 0}
-              className={`px-2 py-0.5 text-label-xs font-semibold rounded transition-colors ${
+              className={`min-h-[28px] px-2.5 py-0.5 text-label-sm font-semibold rounded-md transition-colors ${
                 weekOffset === 0
-                  ? "text-on-surface-variant/40 cursor-default"
-                  : "bg-primary text-on-primary hover:opacity-90 shadow-xs"
+                  ? "text-on-surface-variant/40 cursor-not-allowed"
+                  : "bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container shadow-xs"
               }`}
               title="Voltar para a semana atual"
             >
@@ -994,11 +995,11 @@ export const RoutineGrid: React.FC = () => {
             <button
               type="button"
               onClick={() => setWeekOffset((prev) => prev + 1)}
-              className="p-1 hover:bg-surface rounded text-on-surface-variant hover:text-on-surface transition-colors"
+              className="min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-surface-container-high rounded-lg text-on-surface-variant hover:text-on-surface transition-colors"
               title="Próxima semana"
               aria-label="Próxima semana"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={18} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -1014,12 +1015,12 @@ export const RoutineGrid: React.FC = () => {
                 ? `Conectado a ${emailGoogle}. Clique para sincronizar agora.`
                 : "Clique para sincronizar atividades do Google Agenda"
             }
-            className="self-start md:self-auto flex items-center gap-2 px-3.5 py-1.5 bg-surface-variant hover:bg-surface-variant-high border border-outline-variant text-on-surface rounded-lg text-label-sm font-medium transition-colors disabled:opacity-50"
+            className="self-start md:self-auto min-h-[38px] flex items-center gap-2 px-3.5 py-1.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-lg text-label-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {sincronizando ? (
-              <RefreshCw size={15} className="animate-spin text-primary" />
+              <RefreshCw size={15} aria-hidden="true" className="animate-spin text-primary" />
             ) : (
-              <CheckCircle2 size={15} className="text-green-600" />
+              <CheckCircle2 size={15} aria-hidden="true" className="text-primary" />
             )}
             <span>
               {sincronizando ? "Sincronizando..." : "Google Agenda Conectado"}
@@ -1030,12 +1031,12 @@ export const RoutineGrid: React.FC = () => {
             type="button"
             onClick={conectar}
             disabled={conectando || googleCarregando}
-            className="self-start md:self-auto flex items-center gap-2 px-3.5 py-1.5 bg-surface-variant hover:bg-surface-variant-high border border-outline-variant text-on-surface rounded-lg text-label-sm font-medium transition-colors disabled:opacity-50"
+            className="self-start md:self-auto min-h-[38px] flex items-center gap-2 px-3.5 py-1.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-lg text-label-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {conectando ? (
-              <Loader2 size={15} className="animate-spin text-primary" />
+              <Loader2 size={15} aria-hidden="true" className="animate-spin text-primary" />
             ) : (
-              <Calendar size={15} className="text-primary" />
+              <Calendar size={15} aria-hidden="true" className="text-primary" />
             )}
             <span>
               {conectando ? "Conectando..." : "Conectar ao Google Agenda"}
@@ -1072,7 +1073,8 @@ export const RoutineGrid: React.FC = () => {
                   {tag ? (() => {
                     const tagStyle = getPastelStyle(tag.cor, poucasCoresAtivo);
                     return (
-                      <div 
+                      <button
+                        type="button"
                         onClick={() => openTagEditor(index)}
                         className="group cursor-pointer mx-auto max-w-full inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium truncate hover:brightness-95 transition-all border"
                         style={{ 
@@ -1082,17 +1084,19 @@ export const RoutineGrid: React.FC = () => {
                         }}
                         title="Editar foco do dia"
                       >
-                        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: tagStyle.swatch }} />
+                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: tagStyle.swatch }} />
                         <span className="truncate">{tag.nome}</span>
-                      </div>
+                      </button>
                     );
                   })() : (
                     <button
+                      type="button"
+                      aria-label={`Adicionar foco de ${day}`}
                       onClick={() => openTagEditor(index)}
-                      className="mx-auto flex items-center justify-center w-6 h-6 rounded-full border border-dashed border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary hover:bg-primary-container transition-all"
+                      className="mx-auto flex items-center justify-center w-7 h-7 rounded-full border border-dashed border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary hover:bg-primary-container transition-all"
                       title="Adicionar foco do dia"
                     >
-                      <Plus size={14} />
+                      <Plus size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -1283,52 +1287,79 @@ export const RoutineGrid: React.FC = () => {
 
       {/* Tag Editor Modal */}
       {editingDay !== null && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 animate-in fade-in">
-          <div className="bg-surface rounded-xl shadow-xl p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 animate-in fade-in"
+          onClick={() => setEditingDay(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tag-editor-title"
+            className="bg-surface rounded-xl shadow-xl p-6 w-full max-w-sm border border-outline-variant"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-title-md text-on-surface">Foco do dia - {DAYS_OF_WEEK[editingDay]}</h3>
-              <button onClick={() => setEditingDay(null)} className="text-on-surface-variant hover:text-on-surface">
-                <X size={20} />
+              <h3 id="tag-editor-title" className="text-headline-sm text-on-surface">
+                Foco do dia - {DAYS_OF_WEEK[editingDay]}
+              </h3>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setEditingDay(null)}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+              >
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
             
             <div className="space-y-4">
               <div>
-                <label className="block text-label-sm text-on-surface-variant mb-1">Palavra-chave (vazio para remover)</label>
+                <label htmlFor="tag-keyword-input" className="block text-label-sm text-on-surface-variant mb-1.5">
+                  Palavra-chave (vazio para remover)
+                </label>
                 <input
+                  id="tag-keyword-input"
                   type="text"
                   value={tagName}
                   onChange={e => setTagName(e.target.value)}
-                  placeholder="Ex: Softs-Skils / Aria / IA eng..."
-                  className="w-full px-3 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface focus:border-primary focus:outline-none"
+                  placeholder="Ex: Soft-Skills / Aria / IA eng..."
+                  className="w-full min-h-[42px] px-3 py-2 bg-surface border border-outline rounded-lg text-body-md text-on-surface focus:border-primary focus:outline-none"
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-label-sm text-on-surface-variant mb-2">Cor</label>
+                <span className="block text-label-sm text-on-surface-variant mb-2">Cor</span>
                 <div className="flex flex-wrap gap-2">
-                  {(poucasCoresAtivo ? [PASTEL_GREEN_UNIFIED.swatch] : COLORS).map(c => {
+                  {(poucasCoresAtivo ? [PASTEL_GREEN_UNIFIED.swatch] : COLORS).map((c, idx) => {
                     const swatchStyle = getPastelStyle(c, poucasCoresAtivo);
+                    const isSelected = tagColor === c || poucasCoresAtivo;
                     return (
                       <button
                         key={c}
                         type="button"
+                        aria-label={`Cor pastel ${idx + 1}`}
+                        aria-pressed={isSelected}
                         onClick={() => setTagColor(c)}
                         className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform border ${
-                          tagColor === c || poucasCoresAtivo
+                          isSelected
                             ? "ring-2 ring-offset-2 ring-primary scale-110"
-                            : "hover:scale-110"
+                            : "hover:scale-105"
                         }`}
                         style={{
                           backgroundColor: swatchStyle.bg,
                           borderColor: swatchStyle.swatch,
+                          color: swatchStyle.text,
                         }}
                       >
-                        <span
-                          className="w-3.5 h-3.5 rounded-full"
-                          style={{ backgroundColor: swatchStyle.swatch }}
-                        />
+                        {isSelected ? (
+                          <Check size={14} aria-hidden="true" />
+                        ) : (
+                          <span
+                            className="w-3.5 h-3.5 rounded-full"
+                            style={{ backgroundColor: swatchStyle.swatch }}
+                          />
+                        )}
                       </button>
                     );
                   })}
@@ -1337,14 +1368,16 @@ export const RoutineGrid: React.FC = () => {
 
               <div className="flex justify-end gap-3 pt-4">
                 <button
+                  type="button"
                   onClick={() => setEditingDay(null)}
-                  className="px-4 py-2 text-label-md text-on-surface hover:bg-surface-variant rounded-lg transition-colors"
+                  className="min-h-[40px] px-4 py-2 text-label-md text-on-surface bg-surface-container hover:bg-surface-container-high rounded-lg transition-colors font-medium"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={handleSaveTag}
-                  className="px-4 py-2 bg-primary text-on-primary text-label-md font-medium rounded-lg hover:opacity-90 transition-opacity"
+                  className="min-h-[40px] px-4 py-2 bg-primary text-on-primary text-label-md font-medium rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors"
                 >
                   Salvar
                 </button>

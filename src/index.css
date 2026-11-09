@@ -277,6 +277,18 @@
    MODO: REDUZIR ANIMAÇÕES
    Remove ou minimiza todas as transições e animações da interface
    ═══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
 [data-reduzir-animacoes="true"] *,
 [data-reduzir-animacoes="true"] *::before,
 [data-reduzir-animacoes="true"] *::after {
@@ -357,6 +369,11 @@
   .text-headline-sm,
   .text-display-sm {
     font-weight: 400 !important;
+  }
+
+  :where(a:any-link, button, input, select, textarea, [role="button"], [role="combobox"], [role="option"]):focus-visible {
+    outline: 2px solid var(--color-primary) !important;
+    outline-offset: 2px !important;
   }
 }
 

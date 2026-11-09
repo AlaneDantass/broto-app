@@ -246,19 +246,23 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
       onMouseDown={() => setEditingEvent(null)}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Criar ou editar item da rotina"
         className="bg-surface rounded-2xl shadow-2xl w-full max-w-[460px] max-h-[90vh] flex flex-col overflow-hidden border border-outline-variant"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        {/* Top bar estilo Google Calendar (handle + botão fechar) */}
+        {/* Top bar (handle + botão fechar) */}
         <div className="flex items-center justify-between px-4 pt-3 pb-1">
-          <GripHorizontal size={18} className="text-on-surface-variant/60" />
+          <GripHorizontal size={18} aria-hidden="true" className="text-on-surface-variant/60" />
           <button
             type="button"
             onClick={() => setEditingEvent(null)}
-            className="p-1.5 rounded-full text-on-surface-variant hover:bg-surface-variant transition-colors"
+            aria-label="Fechar modal"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
             title="Fechar"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -268,26 +272,27 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
           <div className="pl-9">
             <input
               type="text"
+              aria-label="Título da atividade"
               value={editingEvent.titulo || ""}
               onChange={(e) =>
                 setEditingEvent({ ...editingEvent, titulo: e.target.value })
               }
               placeholder="Adicionar título"
-              className="w-full pb-1.5 bg-transparent border-b-2 border-outline-variant focus:border-[#0b57d0] text-[22px] text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none transition-colors"
+              className="w-full pb-1.5 bg-transparent border-b-2 border-outline-variant focus:border-primary text-[22px] text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none transition-colors"
               autoFocus
             />
 
             {/* 3 Abas: Evento | Tarefa | Agendamento de horários [Novo] */}
-            <div className="flex flex-wrap items-center gap-1.5 mt-3">
+            <div role="tablist" aria-label="Tipo de item da rotina" className="flex flex-wrap items-center gap-1.5 mt-3">
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "evento"}
                 onClick={() => setActiveTab("evento")}
-                className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                   activeTab === "evento"
-                    ? poucasCoresAtivo
-                      ? "bg-[#DCEFE0] text-[#234829]"
-                      : "bg-[#c2e7ff] text-[#001d35]"
-                    : "text-on-surface-variant hover:bg-surface-variant"
+                    ? "bg-primary-container text-on-primary-container"
+                    : "text-on-surface-variant hover:bg-surface-container-high"
                 }`}
               >
                 Evento
@@ -295,13 +300,13 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
 
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "tarefa"}
                 onClick={() => setActiveTab("tarefa")}
-                className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                   activeTab === "tarefa"
-                    ? poucasCoresAtivo
-                      ? "bg-[#DCEFE0] text-[#234829]"
-                      : "bg-[#c2e7ff] text-[#001d35]"
-                    : "text-on-surface-variant hover:bg-surface-variant"
+                    ? "bg-primary-container text-on-primary-container"
+                    : "text-on-surface-variant hover:bg-surface-container-high"
                 }`}
               >
                 Tarefa
@@ -309,18 +314,18 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
 
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "agendamento"}
                 onClick={() => setActiveTab("agendamento")}
-                className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors inline-flex items-center gap-1.5 ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors inline-flex items-center gap-1.5 ${
                   activeTab === "agendamento"
-                    ? poucasCoresAtivo
-                      ? "bg-[#DCEFE0] text-[#234829]"
-                      : "bg-[#c2e7ff] text-[#001d35]"
-                    : "text-on-surface-variant hover:bg-surface-variant"
+                    ? "bg-primary-container text-on-primary-container"
+                    : "text-on-surface-variant hover:bg-surface-container-high"
                 }`}
               >
                 <span>Agendamento de horários</span>
                 {!poucasCoresAtivo && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#0b57d0] text-white rounded-full leading-none">
+                  <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-primary text-on-primary rounded-full leading-none">
                     Novo
                   </span>
                 )}
@@ -331,65 +336,74 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
           {/* Linha de Data e Horário (sempre visível em todas as abas, inclusive em Poucas Cores) */}
           {activeTab === "agendamento" ? (
             <div className="flex items-start gap-4 pt-1">
-              <Clock size={18} className="text-on-surface-variant mt-2.5 flex-shrink-0" />
+              <div className="h-9 flex items-center flex-shrink-0">
+                <Clock size={18} aria-hidden="true" className="text-on-surface-variant" />
+              </div>
               <div className="space-y-2 flex-1">
-                <div className="inline-block px-3.5 py-2 rounded-lg bg-surface-container-high text-body-sm text-on-surface">
+                <div className="inline-flex items-center min-h-[36px] px-3.5 py-1.5 rounded-lg bg-surface-container-high text-body-sm text-on-surface">
                   {formattedDayLabel}
                 </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="time"
+                    aria-label="Horário de início"
                     step={900}
                     value={currentStartVal}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-surface-container-high text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-body-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                   <span className="text-on-surface-variant">–</span>
                   <input
                     type="time"
+                    aria-label="Horário de término"
                     step={900}
                     value={currentEndVal}
                     onChange={(e) => handleEndTimeChange(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-surface-container-high text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant text-body-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
             </div>
           ) : (
             <div className="flex items-start gap-4 pt-1">
-              <Clock size={18} className="text-on-surface-variant mt-1.5 flex-shrink-0" />
+              <div className="h-8 flex items-center flex-shrink-0">
+                <Clock size={18} aria-hidden="true" className="text-on-surface-variant" />
+              </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-body-sm text-on-surface">
                   <span>{formattedDayLabel}</span>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="time"
+                      aria-label="Horário de início"
                       step={900}
                       value={currentStartVal}
                       onChange={(e) => handleStartTimeChange(e.target.value)}
-                      className="px-2 py-1 bg-surface-container rounded-md border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                      className="min-h-[34px] px-2.5 py-1 bg-surface-container rounded-lg border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
                     />
                     <span className="text-on-surface-variant">–</span>
                     <input
                       type="time"
+                      aria-label="Horário de término"
                       step={900}
                       value={currentEndVal}
                       onChange={(e) => handleEndTimeChange(e.target.value)}
-                      className="px-2 py-1 bg-surface-container rounded-md border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
+                      className="min-h-[34px] px-2.5 py-1 bg-surface-container rounded-lg border border-outline-variant text-body-sm text-on-surface focus:border-primary focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Subtexto Fuso horário / Repetição (oculto em Poucas Cores e Pouco Texto) */}
                 {!poucasCoresAtivo && (
-                  <div className="flex items-center gap-1.5 mt-1 text-xs text-on-surface-variant">
+                  <div className="flex items-center gap-1.5 mt-1.5 text-xs text-on-surface-variant">
                     {activeTab === "evento" && <span>Fuso horário •</span>}
                     <select
+                      aria-label="Frequência de repetição"
                       value={editingEvent.repeticao || "nao_repete"}
                       onChange={(e) =>
                         setEditingEvent({ ...editingEvent, repeticao: e.target.value })
                       }
-                      className="bg-transparent text-xs text-on-surface-variant hover:text-on-surface cursor-pointer focus:outline-none"
+                      className="bg-transparent py-0.5 px-1 rounded text-xs text-on-surface-variant hover:text-on-surface cursor-pointer focus:outline-none"
                     >
                       <option value="nao_repete">Não se repete</option>
                       <option value="diariamente">Todos os dias</option>
@@ -410,27 +424,30 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
             <div className="space-y-3.5 pt-1">
               {/* Convidados */}
               <div className="flex items-start gap-4">
-                <Users size={18} className="text-on-surface-variant mt-2 flex-shrink-0" />
+                <div className="h-9 flex items-center flex-shrink-0">
+                  <Users size={18} aria-hidden="true" className="text-on-surface-variant" />
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <input
                       type="email"
+                      aria-label="Adicionar convidados por e-mail"
                       value={guestInput}
                       onChange={(e) => setGuestInput(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") {
+                        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                           e.preventDefault();
                           handleAddGuest();
                         }
                       }}
                       placeholder="Adicionar convidados"
-                      className="flex-1 px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-colors"
+                      className="flex-1 min-h-[36px] px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-colors"
                     />
                     {guestInput.trim() && (
                       <button
                         type="button"
                         onClick={handleAddGuest}
-                        className="px-2.5 py-1 text-xs font-medium bg-primary text-on-primary rounded-md"
+                        className="min-h-[34px] px-3 py-1 text-xs font-medium bg-primary text-on-primary rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors"
                       >
                         Adicionar
                       </button>
@@ -441,15 +458,16 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                       {editingEvent.convidados.map((guest) => (
                         <span
                           key={guest}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-surface-container-high text-on-surface border border-outline-variant"
+                          className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full text-xs bg-surface-container-high text-on-surface border border-outline-variant"
                         >
                           <span className="truncate max-w-[180px]">{guest}</span>
                           <button
                             type="button"
+                            aria-label={`Remover convidado ${guest}`}
                             onClick={() => handleRemoveGuest(guest)}
-                            className="text-on-surface-variant hover:text-error"
+                            className="w-6 h-6 flex items-center justify-center rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors"
                           >
-                            <X size={12} />
+                            <X size={12} aria-hidden="true" />
                           </button>
                         </span>
                       ))}
@@ -460,21 +478,22 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
 
               {/* Google Meet */}
               <div className="flex items-center gap-4">
-                <div className="w-[18px] h-[18px] rounded flex items-center justify-center bg-[#fbbc04]/20 text-[#1a73e8] flex-shrink-0">
-                  <Video size={15} className="text-[#00897b]" />
+                <div className="w-[18px] h-[18px] rounded flex items-center justify-center bg-primary-container/60 text-primary flex-shrink-0">
+                  <Video size={15} aria-hidden="true" className="text-primary" />
                 </div>
                 <div className="flex-1 flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-pressed={Boolean(editingEvent.videoconferencia_ativa)}
                     onClick={() =>
                       setEditingEvent({
                         ...editingEvent,
                         videoconferencia_ativa: !editingEvent.videoconferencia_ativa,
                       })
                     }
-                    className={`text-body-sm text-left px-2.5 py-1.5 rounded-lg transition-colors flex-1 ${
+                    className={`min-h-[36px] text-body-sm text-left px-2.5 py-1.5 rounded-lg transition-colors flex-1 ${
                       editingEvent.videoconferencia_ativa
-                        ? "bg-[#e8f0fe] text-[#1967d2] font-medium"
+                        ? "bg-primary-container text-on-primary-container font-medium"
                         : "text-on-surface-variant hover:bg-surface-container"
                     }`}
                   >
@@ -486,7 +505,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                     <button
                       type="button"
                       onClick={() => openExternalUrl("https://meet.google.com/new")}
-                      className="text-xs text-[#0b57d0] hover:underline flex-shrink-0"
+                      className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-primary hover:underline rounded-lg flex-shrink-0"
                     >
                       Abrir Meet
                     </button>
@@ -496,51 +515,56 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
 
               {/* Local */}
               <div className="flex items-center gap-4">
-                <MapPin size={18} className="text-on-surface-variant flex-shrink-0" />
+                <MapPin size={18} aria-hidden="true" className="text-on-surface-variant flex-shrink-0" />
                 <input
                   type="text"
+                  aria-label="Local do evento"
                   value={editingEvent.local || ""}
                   onChange={(e) =>
                     setEditingEvent({ ...editingEvent, local: e.target.value })
                   }
                   placeholder="Adicionar local"
-                  className="flex-1 px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-colors"
+                  className="flex-1 min-h-[36px] px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none transition-colors"
                 />
               </div>
 
               {/* Descrição ou Anexo do Google Drive */}
               <div className="flex items-start gap-4">
-                <AlignLeft size={18} className="text-on-surface-variant mt-2 flex-shrink-0" />
+                <div className="h-9 flex items-center flex-shrink-0">
+                  <AlignLeft size={18} aria-hidden="true" className="text-on-surface-variant" />
+                </div>
                 <div className="flex-1 space-y-2">
                   <textarea
                     rows={2}
+                    aria-label="Descrição do evento"
                     value={editingEvent.descricao || ""}
                     onChange={(e) =>
                       setEditingEvent({ ...editingEvent, descricao: e.target.value })
                     }
                     placeholder="Adicionar descrição ou um anexo do Google Drive"
-                    className="w-full px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none resize-none transition-colors"
+                    className="w-full min-h-[60px] px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none resize-y transition-colors"
                   />
                   {showAttachmentInput || editingEvent.anexo_url ? (
                     <div className="flex items-center gap-2 px-2">
-                      <Paperclip size={14} className="text-on-surface-variant flex-shrink-0" />
+                      <Paperclip size={14} aria-hidden="true" className="text-on-surface-variant flex-shrink-0" />
                       <input
                         type="url"
+                        aria-label="Link de anexo do Google Drive"
                         value={editingEvent.anexo_url || ""}
                         onChange={(e) =>
                           setEditingEvent({ ...editingEvent, anexo_url: e.target.value })
                         }
                         placeholder="Cole o link do arquivo no Google Drive..."
-                        className="flex-1 text-xs py-1 px-2 bg-surface-container rounded border border-outline-variant text-on-surface focus:outline-none focus:border-primary"
+                        className="flex-1 min-h-[34px] text-xs py-1 px-2.5 bg-surface-container rounded-lg border border-outline-variant text-on-surface focus:outline-none focus:border-primary"
                       />
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setShowAttachmentInput(true)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors"
+                      className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors"
                     >
-                      <Paperclip size={13} />
+                      <Paperclip size={13} aria-hidden="true" />
                       <span>Anexar link do Google Drive</span>
                     </button>
                   )}
@@ -548,21 +572,26 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
               </div>
 
               {/* Linha do Usuário + Ocupado / Visibilidade / Notificação + Seletor de Cor e Classificação */}
-              <div className="space-y-3 pt-1 border-t border-outline-variant/60">
+              <div className="space-y-3 pt-2 border-t border-outline-variant/60">
                 <div className="flex items-start gap-4">
-                  <CalendarIcon
-                    size={18}
-                    className="text-on-surface-variant mt-1 flex-shrink-0"
-                  />
+                  <div className="h-7 flex items-center flex-shrink-0">
+                    <CalendarIcon
+                      size={18}
+                      aria-hidden="true"
+                      className="text-on-surface-variant"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <span className="text-body-sm text-on-surface truncate">
                         {displayUserName}
                       </span>
                       <button
                         type="button"
+                        aria-label="Escolher cor e classificação"
+                        aria-expanded={showColorSection}
                         onClick={() => setShowColorSection((prev) => !prev)}
-                        className="w-4 h-4 rounded-full flex-shrink-0 border border-black/15 transition-transform hover:scale-110"
+                        className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-black/20 transition-transform hover:scale-105"
                         style={{ backgroundColor: currentColorStyle.swatch }}
                         title="Escolher cor e classificação"
                       />
@@ -640,7 +669,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                           key={preset.id}
                           className={`flex items-center justify-between gap-2 p-1.5 rounded-lg border transition-colors ${
                             isSelected
-                              ? "bg-surface-container border-primary/50"
+                              ? "bg-surface-container border-primary/60"
                               : "bg-surface-container-low border-outline-variant"
                           }`}
                         >
@@ -648,12 +677,14 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                             <div className="flex flex-1 items-center gap-2">
                               <input
                                 type="color"
+                                aria-label="Cor da classificação"
                                 value={editingPresetColor}
                                 onChange={(e) => setEditingPresetColor(e.target.value)}
                                 className="w-7 h-7 rounded cursor-pointer border border-outline-variant p-0"
                               />
                               <input
                                 type="text"
+                                aria-label="Nome da classificação"
                                 value={editingPresetLabel}
                                 onChange={(e) => setEditingPresetLabel(e.target.value)}
                                 className="flex-1 min-w-0 px-2 py-1 text-body-sm bg-surface border border-outline rounded focus:outline-none"
@@ -661,17 +692,19 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                               />
                               <button
                                 type="button"
+                                aria-label="Salvar classificação"
                                 onClick={() => handleSavePreset(preset.id)}
-                                className="p-1 text-primary hover:bg-primary-container rounded flex-shrink-0"
+                                className="min-w-[32px] min-h-[32px] flex items-center justify-center text-primary hover:bg-primary-container rounded-lg flex-shrink-0"
                               >
-                                <Check size={15} />
+                                <Check size={15} aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
+                                aria-label="Cancelar edição"
                                 onClick={() => setEditingPresetId(null)}
-                                className="p-1 text-on-surface-variant hover:bg-surface-container-high rounded flex-shrink-0"
+                                className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg flex-shrink-0"
                               >
-                                <X size={15} />
+                                <X size={15} aria-hidden="true" />
                               </button>
                             </div>
                           ) : (
@@ -681,15 +714,15 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                                 onClick={() =>
                                   setEditingEvent({ ...editingEvent, cor: preset.color })
                                 }
-                                className={`flex items-center gap-2 flex-1 text-left ${
+                                className={`flex items-center gap-2.5 flex-1 text-left py-0.5 ${
                                   isSelected ? "font-semibold" : ""
                                 }`}
                               >
                                 <span
-                                  className="w-5 h-5 rounded-full flex items-center justify-center text-on-surface border border-black/10 flex-shrink-0"
+                                  className="w-6 h-6 rounded-full flex items-center justify-center text-on-surface border border-black/15 flex-shrink-0"
                                   style={{ backgroundColor: presetPastel.swatch }}
                                 >
-                                  {isSelected && <Check size={12} />}
+                                  {isSelected && <Check size={13} aria-hidden="true" />}
                                 </span>
                                 <span className="text-body-sm text-on-surface truncate">
                                   {preset.label}
@@ -698,23 +731,25 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                               <div className="flex gap-1 flex-shrink-0">
                                 <button
                                   type="button"
+                                  aria-label={`${t("calendar.editPreset")} ${preset.label}`}
                                   onClick={() => {
                                     setEditingPresetId(preset.id);
                                     setEditingPresetColor(preset.color);
                                     setEditingPresetLabel(preset.label);
                                   }}
-                                  className="p-1 text-on-surface-variant hover:text-on-surface rounded"
+                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"
                                   title={t("calendar.editPreset")}
                                 >
-                                  <Edit2 size={13} />
+                                  <Edit2 size={13} aria-hidden="true" />
                                 </button>
                                 <button
                                   type="button"
+                                  aria-label={`${t("calendar.deletePresetConfirm")} ${preset.label}`}
                                   onClick={() => handleDeletePreset(preset.id)}
-                                  className="p-1 text-on-surface-variant hover:text-error rounded"
+                                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors"
                                   title={t("calendar.deletePresetConfirm")}
                                 >
-                                  <Trash2 size={13} />
+                                  <Trash2 size={13} aria-hidden="true" />
                                 </button>
                               </div>
                             </>
@@ -729,12 +764,14 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                     <div className="flex items-center gap-2 p-1.5 bg-surface-container rounded-lg border border-outline-variant">
                       <input
                         type="color"
+                        aria-label="Cor da nova classificação"
                         value={newPresetColor}
                         onChange={(e) => setNewPresetColor(e.target.value)}
                         className="w-7 h-7 rounded cursor-pointer border border-outline-variant p-0"
                       />
                       <input
                         type="text"
+                        aria-label="Nome da nova classificação"
                         value={newPresetLabel}
                         onChange={(e) => setNewPresetLabel(e.target.value)}
                         className="flex-1 min-w-0 px-2 py-1 text-body-sm bg-surface border border-outline rounded focus:outline-none"
@@ -743,18 +780,20 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                       />
                       <button
                         type="button"
+                        aria-label="Confirmar nova classificação"
                         onClick={handleCreatePreset}
                         disabled={!newPresetLabel.trim()}
-                        className="p-1 text-primary hover:bg-primary-container rounded flex-shrink-0 disabled:opacity-50"
+                        className="min-w-[32px] min-h-[32px] flex items-center justify-center text-primary hover:bg-primary-container rounded-lg flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <Check size={15} />
+                        <Check size={15} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
+                        aria-label="Cancelar"
                         onClick={() => setIsAddingPreset(false)}
-                        className="p-1 text-on-surface-variant hover:bg-surface-container-high rounded flex-shrink-0"
+                        className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded-lg flex-shrink-0"
                       >
-                        <X size={15} />
+                        <X size={15} aria-hidden="true" />
                       </button>
                     </div>
                   ) : (
@@ -765,20 +804,20 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                         setNewPresetColor("#457B9D");
                         setNewPresetLabel("");
                       }}
-                      className="w-full py-1 px-3 border border-dashed border-outline hover:bg-surface-container-low rounded-lg text-xs text-on-surface-variant transition-colors flex items-center justify-center gap-1.5"
+                      className="w-full min-h-[36px] py-1.5 px-3 border border-dashed border-outline hover:bg-surface-container-low rounded-lg text-xs text-on-surface-variant transition-colors flex items-center justify-center gap-1.5"
                     >
-                      <Plus size={13} />
+                      <Plus size={13} aria-hidden="true" />
                       <span>{t("calendar.addPreset")}</span>
                     </button>
                   )}
 
                   {/* Seletor de cor customizada / tons pastéis */}
-                  <div className="flex items-center justify-between gap-3 p-2 bg-surface-container-low rounded-lg border border-outline-variant">
+                  <div className="flex items-center justify-between gap-3 p-2.5 bg-surface-container-low rounded-lg border border-outline-variant">
                     <span className="text-xs text-on-surface-variant">
                       {t("calendar.customColor")}
                     </span>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {PASTEL_SWATCHES.slice(0, 6).map((c) => {
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {PASTEL_SWATCHES.slice(0, 6).map((c, idx) => {
                         const sw = getPastelStyle(c, false);
                         const selected =
                           (editingEvent.cor || "").toLowerCase() === c.toLowerCase();
@@ -786,24 +825,32 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                           <button
                             key={c}
                             type="button"
+                            aria-label={`Cor pastel ${idx + 1}`}
+                            aria-pressed={selected}
                             onClick={() => setEditingEvent({ ...editingEvent, cor: c })}
-                            className={`w-5 h-5 rounded-full border transition-transform ${
-                              selected ? "scale-115 ring-2 ring-primary" : "hover:scale-110"
+                            className={`w-7 h-7 rounded-full border flex items-center justify-center transition-transform ${
+                              selected
+                                ? "scale-110 ring-2 ring-offset-1 ring-primary"
+                                : "hover:scale-105"
                             }`}
                             style={{
                               backgroundColor: sw.bg,
                               borderColor: sw.swatch,
+                              color: sw.text,
                             }}
-                          />
+                          >
+                            {selected && <Check size={13} aria-hidden="true" />}
+                          </button>
                         );
                       })}
                       <input
                         type="color"
+                        aria-label={t("calendar.customColor")}
                         value={editingEvent.cor || "#E76F51"}
                         onChange={(e) =>
                           setEditingEvent({ ...editingEvent, cor: e.target.value })
                         }
-                        className="w-6 h-6 rounded cursor-pointer border-0 p-0 bg-transparent"
+                        className="w-7 h-7 rounded-lg cursor-pointer border border-outline-variant p-0.5 bg-surface"
                       />
                     </div>
                   </div>
@@ -813,61 +860,66 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
           )}
 
           {/* ═══════════════════════════════════════════════════════════════════
-             ABA 2: TAREFA (Idêntico à Foto 2 do Google Agenda)
+             ABA 2: TAREFA
              ═══════════════════════════════════════════════════════════════════ */}
           {!poucasCoresAtivo && activeTab === "tarefa" && (
             <div className="space-y-3.5 pt-1">
               {/* Adicionar prazo */}
               <div className="flex items-center gap-4">
-                <CheckCircle2 size={18} className="text-on-surface-variant flex-shrink-0" />
+                <CheckCircle2 size={18} aria-hidden="true" className="text-on-surface-variant flex-shrink-0" />
                 <div className="flex-1 flex items-center gap-2">
-                  <span className="text-body-sm text-on-surface-variant">
+                  <label htmlFor="routine-task-deadline" className="text-body-sm text-on-surface-variant">
                     Adicionar prazo:
-                  </span>
+                  </label>
                   <input
+                    id="routine-task-deadline"
                     type="date"
                     value={editingEvent.prazo_data || ""}
                     onChange={(e) =>
                       setEditingEvent({ ...editingEvent, prazo_data: e.target.value })
                     }
-                    className="px-2.5 py-1 bg-surface-container rounded-lg border border-outline-variant text-body-sm text-on-surface focus:outline-none focus:border-primary"
+                    className="min-h-[36px] px-2.5 py-1 bg-surface-container rounded-lg border border-outline-variant text-body-sm text-on-surface focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
 
               {/* Adicionar descrição ou um anexo do Google Drive */}
               <div className="flex items-start gap-4">
-                <AlignLeft size={18} className="text-on-surface-variant mt-2 flex-shrink-0" />
+                <div className="h-9 flex items-center flex-shrink-0">
+                  <AlignLeft size={18} aria-hidden="true" className="text-on-surface-variant" />
+                </div>
                 <div className="flex-1 space-y-2">
                   <textarea
                     rows={2}
+                    aria-label="Descrição da tarefa"
                     value={editingEvent.descricao || ""}
                     onChange={(e) =>
                       setEditingEvent({ ...editingEvent, descricao: e.target.value })
                     }
                     placeholder="Adicionar descrição ou um anexo do Google Drive"
-                    className="w-full px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none resize-none transition-colors"
+                    className="w-full min-h-[60px] px-2.5 py-1.5 bg-transparent hover:bg-surface-container focus:bg-surface-container rounded-lg text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none resize-y transition-colors"
                   />
                   {showAttachmentInput || editingEvent.anexo_url ? (
                     <div className="flex items-center gap-2 px-2">
-                      <Paperclip size={14} className="text-on-surface-variant flex-shrink-0" />
+                      <Paperclip size={14} aria-hidden="true" className="text-on-surface-variant flex-shrink-0" />
                       <input
                         type="url"
+                        aria-label="Link de anexo do Google Drive"
                         value={editingEvent.anexo_url || ""}
                         onChange={(e) =>
                           setEditingEvent({ ...editingEvent, anexo_url: e.target.value })
                         }
                         placeholder="Cole o link do arquivo no Google Drive..."
-                        className="flex-1 text-xs py-1 px-2 bg-surface-container rounded border border-outline-variant text-on-surface focus:outline-none focus:border-primary"
+                        className="flex-1 min-h-[34px] text-xs py-1 px-2.5 bg-surface-container rounded-lg border border-outline-variant text-on-surface focus:outline-none focus:border-primary"
                       />
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setShowAttachmentInput(true)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors"
+                      className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors"
                     >
-                      <Paperclip size={13} />
+                      <Paperclip size={13} aria-hidden="true" />
                       <span>Anexar link do Google Drive</span>
                     </button>
                   )}
@@ -876,13 +928,14 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
 
               {/* Seletor "Minhas tarefas" */}
               <div className="flex items-center gap-4">
-                <List size={18} className="text-on-surface-variant flex-shrink-0" />
+                <List size={18} aria-hidden="true" className="text-on-surface-variant flex-shrink-0" />
                 <select
+                  aria-label="Lista de tarefas"
                   value={editingEvent.lista_tarefa || "Minhas tarefas"}
                   onChange={(e) =>
                     setEditingEvent({ ...editingEvent, lista_tarefa: e.target.value })
                   }
-                  className="px-3.5 py-2 rounded-lg bg-surface-container-high text-body-sm text-on-surface border border-outline-variant/60 focus:outline-none focus:border-primary cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-2 rounded-lg bg-surface-container-high text-body-sm text-on-surface border border-outline-variant/60 focus:outline-none focus:border-primary cursor-pointer"
                 >
                   <option value="Minhas tarefas">Minhas tarefas</option>
                   <option value="Rotina Pessoal">Rotina Pessoal</option>
@@ -894,18 +947,21 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
 
               {/* Linha do Usuário + Livre • Particular + Tom Pastel da Tarefa */}
               <div className="flex items-start gap-4 pt-2 border-t border-outline-variant/60">
-                <CalendarIcon
-                  size={18}
-                  className="text-on-surface-variant mt-1 flex-shrink-0"
-                />
-                <div className="flex-1 space-y-2">
+                <div className="h-7 flex items-center flex-shrink-0">
+                  <CalendarIcon
+                    size={18}
+                    aria-hidden="true"
+                    className="text-on-surface-variant"
+                  />
+                </div>
+                <div className="flex-1 space-y-2.5">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-body-sm text-on-surface">
                         {displayUserName}
                       </span>
                       <span
-                        className="w-3.5 h-3.5 rounded-full border border-black/15"
+                        className="w-4 h-4 rounded-full border border-black/15"
                         style={{ backgroundColor: currentColorStyle.swatch }}
                       />
                     </div>
@@ -915,8 +971,8 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                   </div>
 
                   {/* Paleta pastel para a tarefa na rotina */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {PASTEL_SWATCHES.map((c) => {
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {PASTEL_SWATCHES.map((c, idx) => {
                       const sw = getPastelStyle(c, false);
                       const isSel =
                         (editingEvent.cor || "").toLowerCase() === c.toLowerCase();
@@ -924,21 +980,28 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                         <button
                           key={c}
                           type="button"
+                          aria-label={`Cor pastel ${idx + 1}`}
+                          aria-pressed={isSel}
                           onClick={() => setEditingEvent({ ...editingEvent, cor: c })}
-                          className={`w-6 h-6 rounded-full flex items-center justify-center border transition-transform ${
+                          className={`w-7 h-7 rounded-full flex items-center justify-center border transition-transform ${
                             isSel
                               ? "ring-2 ring-offset-1 ring-primary scale-110"
-                              : "hover:scale-110"
+                              : "hover:scale-105"
                           }`}
                           style={{
                             backgroundColor: sw.bg,
                             borderColor: sw.swatch,
+                            color: sw.text,
                           }}
                         >
-                          <span
-                            className="w-2.5 h-2.5 rounded-full"
-                            style={{ backgroundColor: sw.swatch }}
-                          />
+                          {isSel ? (
+                            <Check size={13} aria-hidden="true" />
+                          ) : (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full"
+                              style={{ backgroundColor: sw.swatch }}
+                            />
+                          )}
                         </button>
                       );
                     })}
@@ -949,12 +1012,12 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
           )}
 
           {/* ═══════════════════════════════════════════════════════════════════
-             ABA 3: AGENDAMENTO DE HORÁRIOS (Idêntico à Foto 3 do Google Agenda)
+             ABA 3: AGENDAMENTO DE HORÁRIOS
              ═══════════════════════════════════════════════════════════════════ */}
           {!poucasCoresAtivo && activeTab === "agendamento" && (
             <div className="space-y-4 pt-1">
               <div className="p-4 rounded-xl border border-outline-variant bg-surface-container-lowest flex items-start gap-3.5">
-                <Info size={20} className="text-on-surface-variant mt-0.5 flex-shrink-0" />
+                <Info size={20} aria-hidden="true" className="text-on-surface-variant mt-0.5 flex-shrink-0" />
                 <div className="space-y-2 text-body-sm text-on-surface">
                   <p className="leading-relaxed">
                     Crie uma página de agendamento para compartilhar com outras
@@ -964,7 +1027,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                     <button
                       type="button"
                       onClick={() => openExternalUrl(GOOGLE_AGENDA_WEEK_URL)}
-                      className="text-[#0b57d0] hover:underline font-medium text-xs"
+                      className="min-h-[32px] text-primary hover:underline font-medium text-xs"
                     >
                       Veja como funciona
                     </button>
@@ -975,7 +1038,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                           "https://support.google.com/calendar/answer/11608416"
                         )
                       }
-                      className="text-[#0b57d0] hover:underline font-medium text-xs"
+                      className="min-h-[32px] text-primary hover:underline font-medium text-xs"
                     >
                       Saiba mais
                     </button>
@@ -984,7 +1047,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
               </div>
 
               <div className="flex items-center gap-4 pt-2 border-t border-outline-variant/60">
-                <CalendarIcon size={18} className="text-on-surface-variant flex-shrink-0" />
+                <CalendarIcon size={18} aria-hidden="true" className="text-on-surface-variant flex-shrink-0" />
                 <span className="text-body-sm text-on-surface">{displayUserName}</span>
               </div>
             </div>
@@ -996,11 +1059,12 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
           {editingEvent.id ? (
             <button
               type="button"
+              aria-label="Excluir atividade"
               onClick={() => onDelete(editingEvent.id!)}
-              className="p-2 text-error hover:bg-error/10 rounded-full transition-colors"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center text-error hover:bg-error-container/30 rounded-lg transition-colors"
               title="Excluir atividade"
             >
-              <Trash2 size={18} />
+              <Trash2 size={18} aria-hidden="true" />
             </button>
           ) : (
             <div />
@@ -1010,11 +1074,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
             <button
               type="button"
               onClick={handleConfigureAppointment}
-              className={`px-5 py-2.5 rounded-full text-label-md font-medium transition-opacity hover:opacity-90 ${
-                poucasCoresAtivo
-                  ? "bg-primary text-on-primary"
-                  : "bg-[#0b57d0] text-white"
-              }`}
+              className="min-h-[42px] px-5 py-2 rounded-lg text-label-md font-medium bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-colors"
             >
               Configurar o compromisso
             </button>
@@ -1024,7 +1084,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                 <button
                   type="button"
                   onClick={() => openExternalUrl(GOOGLE_AGENDA_WEEK_URL)}
-                  className="px-3 py-2 text-label-md font-medium text-[#0b57d0] hover:bg-[#0b57d0]/10 rounded-full transition-colors"
+                  className="min-h-[42px] px-3.5 py-2 text-label-md font-medium text-primary hover:bg-primary-container/40 rounded-lg transition-colors"
                 >
                   Mais opções
                 </button>
@@ -1033,11 +1093,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
                 type="button"
                 onClick={onSave}
                 disabled={!editingEvent.titulo?.trim()}
-                className={`px-6 py-2 rounded-full text-label-md font-medium transition-opacity hover:opacity-90 disabled:opacity-50 ${
-                  poucasCoresAtivo
-                    ? "bg-primary text-on-primary"
-                    : "bg-[#0b57d0] text-white"
-                }`}
+                className="min-h-[42px] px-6 py-2 rounded-lg text-label-md font-medium bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Salvar
               </button>

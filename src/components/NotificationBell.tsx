@@ -5,7 +5,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 
 export const NotificationBell: React.FC = () => {
   const { t, language } = useLanguage();
-  const { datas, markAsRead } = useDatasImportantes();
+  const { datas, markAsRead, markAllAsRead } = useDatasImportantes();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -59,11 +59,22 @@ export const NotificationBell: React.FC = () => {
             <h3 className="font-playfair font-medium text-headline-sm text-on-surface">
               {t("notifications.title")}
             </h3>
-            {unreadCount > 0 && (
-              <span className="bg-primary text-on-primary text-xs font-bold px-2 py-0.5 rounded-full">
-                {unreadCount}
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 && (
+                <>
+                  <span className="bg-primary text-on-primary text-xs font-bold px-2 py-0.5 rounded-full">
+                    {unreadCount}
+                  </span>
+                  <button
+                    onClick={() => markAllAsRead()}
+                    className="text-xs text-primary hover:text-primary-dark hover:underline font-medium px-1.5 py-0.5 rounded transition-colors"
+                    title={t("notifications.clearAll")}
+                  >
+                    {t("common.clear") || "Limpar"}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="max-h-96 overflow-y-auto p-2 scrollbar-none">

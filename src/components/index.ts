@@ -33,6 +33,7 @@ export { LinksBlocoSection } from "./LinksBlocoSection";
 export { HelpFloatingButton } from "./HelpFloatingButton";
 export { HelpModal } from "./HelpModal";
 export { DayPlanSection } from "./DayPlanSection";
+export { DoneTodaySection } from "./DoneTodaySection";
 export { DayPlanBlocoCard } from "./DayPlanBlocoCard";
 export { DayPlanSelectionModal } from "./DayPlanSelectionModal";
 export { NotificationBell } from "./NotificationBell";

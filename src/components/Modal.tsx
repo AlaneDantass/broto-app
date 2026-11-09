@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 
 interface ModalProps {
   isOpen: boolean;
@@ -9,6 +10,8 @@ interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title }) => {
+  const titleId = useId();
+
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -31,18 +34,21 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title }
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
       style={{ backdropFilter: "blur(2px)" }}
       onClick={onClose}
     >
       {/* Modal */}
       <div
-        className="relative bg-surface-container rounded-lg shadow-lg p-8 max-h-[90vh] w-full max-w-lg overflow-y-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        className="relative bg-surface-container rounded-lg shadow-lg p-6 sm:p-8 max-h-[90vh] w-full max-w-lg overflow-y-auto border border-outline-variant/60"
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="mb-4">
-            <h2 className="text-headline-md font-playfair text-on-surface">
+          <div className="mb-4 pr-10">
+            <h2 id={titleId} className="text-headline-md font-playfair text-on-surface">
               {title}
             </h2>
           </div>
@@ -51,10 +57,12 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title }
 
         {/* Close button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-on-surface-variant hover:text-on-surface transition-colors"
+          aria-label="Fechar modal"
+          className="absolute top-3 right-3 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
         >
-          ✕
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
     </div>,

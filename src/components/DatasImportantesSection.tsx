@@ -90,11 +90,13 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
                   )}
                 </div>
                 <button
+                  type="button"
+                  aria-label={`Excluir ${d.titulo}`}
                   onClick={() => deleteData(d.id)}
-                  className="p-1.5 text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded opacity-0 group-hover:opacity-100 transition-all flex-shrink-0"
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex-shrink-0"
                   title="Excluir"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -109,39 +111,42 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-label-md text-on-surface font-medium mb-1">
+            <label htmlFor="data-importante-titulo" className="block text-label-md text-on-surface font-medium mb-1">
               {t("dates.titleLabel")}
             </label>
             <input
+              id="data-importante-titulo"
               type="text"
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-md text-on-surface focus:outline-none focus:border-primary transition-colors"
+              className="w-full min-h-[42px] px-3 py-2 bg-surface border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary transition-colors"
               required
               disabled={isSubmitting}
             />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface font-medium mb-1">
+            <label htmlFor="data-importante-data" className="block text-label-md text-on-surface font-medium mb-1">
               {t("dates.dateLabel")}
             </label>
             <input
+              id="data-importante-data"
               type="date"
               value={dataVal}
               onChange={(e) => setDataVal(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-md text-on-surface focus:outline-none focus:border-primary transition-colors"
+              className="w-full min-h-[42px] px-3 py-2 bg-surface border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary transition-colors"
               required
               disabled={isSubmitting}
             />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface font-medium mb-1">
+            <label htmlFor="data-importante-descricao" className="block text-label-md text-on-surface font-medium mb-1">
               {t("dates.descLabel")}
             </label>
             <textarea
+              id="data-importante-descricao"
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
-              className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-md text-on-surface focus:outline-none focus:border-primary transition-colors resize-none h-24"
+              className="w-full min-h-[96px] px-3 py-2 bg-surface border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary transition-colors resize-y"
               disabled={isSubmitting}
             />
           </div>
@@ -150,14 +155,14 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
               type="button"
               onClick={() => setIsModalOpen(false)}
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-surface-container text-on-surface rounded-lg hover:bg-surface-container-high transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {language === "en" ? "Cancel" : "Cancelar"}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !titulo || !dataVal}
-              className="flex-1 px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container transition-colors disabled:opacity-50"
+              className="flex-1 min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? "..." : t("dates.add")}
             </button>

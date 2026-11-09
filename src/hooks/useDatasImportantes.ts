@@ -80,5 +80,16 @@ export const useDatasImportantes = (blocoId?: string) => {
     await fetchDatas();
   };
 
-  return { datas, loading, error, addData, deleteData, markAsRead };
+  const markAllAsRead = async () => {
+    if (!user) return;
+    const { error: err } = await supabase
+      .from("datas_importantes")
+      .update({ lida: true })
+      .eq("usuario_id", user.id)
+      .eq("lida", false);
+    if (err) throw err;
+    await fetchDatas();
+  };
+
+  return { datas, loading, error, addData, deleteData, markAsRead, markAllAsRead };
 };
