@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { usePerfil } from "../hooks/usePerfil";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
-import { Card, SkeletonLoader } from "../components";
+import { Card, SkeletonLoader, LogoutConfirmModal } from "../components";
 import { Upload, X, CheckCircle2, User as UserIcon, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -38,6 +38,7 @@ export const PerfilPage: React.FC = () => {
   const [otherNeuro, setOtherNeuro] = useState("");
   
   const [isSaving, setIsSaving] = useState(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   
@@ -334,11 +335,11 @@ export const PerfilPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 py-4 border-t border-outline-variant/40 mt-4">
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => setIsLogoutModalOpen(true)}
           className="flex items-center justify-center gap-2 px-4 py-2.5 text-error hover:bg-error/10 border border-error/30 rounded-lg transition-colors font-bold text-label-md cursor-pointer"
         >
           <LogOut size={18} />
-          <span>Sair</span>
+          <span>{t("sidebar.logout")}</span>
         </button>
         <div className="flex justify-end items-center gap-3">
         <button 
@@ -367,6 +368,19 @@ export const PerfilPage: React.FC = () => {
         </button>
         </div>
       </div>
+
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirmLogout={handleLogout}
+        hasUnsavedChanges={
+          Boolean(password) ||
+          firstName !== (perfil?.primeiro_nome || "") ||
+          lastName !== (perfil?.sobrenome || "") ||
+          email !== (user?.email || "") ||
+          isNeurodivergent !== Boolean(perfil?.neurodivergente)
+        }
+      />
     </div>
   );
 };

@@ -142,6 +142,27 @@ export const usePomodoroTimer = () => {
     };
   }, [state.isActive, state.isPaused, config, somRecompensaAtivo]);
 
+  // Sync active Pomodoro state to sessionStorage for exit/logout checkpoints
+  useEffect(() => {
+    try {
+      if (state.isActive) {
+        sessionStorage.setItem(
+          "broto_active_pomodoro",
+          JSON.stringify({
+            isActive: state.isActive,
+            isPaused: state.isPaused,
+            isBreakTime: state.isBreakTime,
+            timeRemaining: state.timeRemaining,
+          })
+        );
+      } else {
+        sessionStorage.removeItem("broto_active_pomodoro");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [state.isActive, state.isPaused, state.isBreakTime, state.timeRemaining]);
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;

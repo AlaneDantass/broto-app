@@ -25,6 +25,7 @@ import { useDatasImportantes } from "../hooks/useDatasImportantes";
 import { useConfiguracoes } from "../hooks/useConfiguracoes";
 import { CaptureThoughtModal } from "./CaptureThoughtModal";
 import { HelpModal } from "./HelpModal";
+import { LogoutConfirmModal } from "./LogoutConfirmModal";
 import { Modal } from "./Modal";
 
 export const BottomTabBar: React.FC = () => {
@@ -40,6 +41,7 @@ export const BottomTabBar: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [reduzirAnimacoes, setReduzirAnimacoes] = useState<boolean>(
     () => document.documentElement.getAttribute("data-reduzir-animacoes") === "true"
   );
@@ -452,7 +454,10 @@ export const BottomTabBar: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => {
+                  setIsMoreOpen(false);
+                  setIsLogoutConfirmOpen(true);
+                }}
                 className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-outline-variant/60 flex items-center justify-center gap-2 text-body-sm text-error hover:bg-error-container/40 transition-colors"
               >
                 <LogOut size={16} aria-hidden="true" />
@@ -464,6 +469,11 @@ export const BottomTabBar: React.FC = () => {
       </Modal>
 
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <LogoutConfirmModal
+        isOpen={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        onConfirmLogout={handleLogout}
+      />
     </>
   );
 };

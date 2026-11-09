@@ -26,6 +26,7 @@ export { ChecklistItems } from "./ChecklistItems";
 export { TaskStatusIcon } from "./TaskStatusIcon";
 export { EventoModal } from "./EventoModal";
 export { ConfirmModal } from "./ConfirmModal";
+export { LogoutConfirmModal } from "./LogoutConfirmModal";
 export { SkeletonLoader } from "./SkeletonLoader";
 export { GridContainer } from "./GridContainer";
 export { TextareaComImagens } from "./TextareaComImagens";

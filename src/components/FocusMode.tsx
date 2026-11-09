@@ -171,6 +171,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({
         message={t("focus.confirmExit")}
         confirmLabel={t("common.confirm")}
         cancelLabel={t("common.cancel")}
+        isDanger={false}
       />
     </div>
   );

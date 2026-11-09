@@ -19,6 +19,7 @@ import { Logo } from "./Logo";
 import { useLanguage } from "../contexts/LanguageContext";
 import { usePerfil } from "../hooks/usePerfil";
 import { HelpModal } from "./HelpModal";
+import { LogoutConfirmModal } from "./LogoutConfirmModal";
 
 interface NavItem {
   path: string;
@@ -52,6 +53,7 @@ const NAV_ITEMS: NavItem[] = [
 export const SidebarNew: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [showHelpTooltip, setShowHelpTooltip] = useState(false);
   const { pathname } = useLocation();
   const { signOut, user } = useAuth();
@@ -218,40 +220,61 @@ export const SidebarNew: React.FC = () => {
 
       <HelpModal isOpen={isHelpModalOpen} onClose={() => setIsHelpModalOpen(false)} />
 
-      {/* User Profile / Logout no rodapé */}
+      {/* User Profile (separado de Logout) no rodapé */}
       {isExpanded ? (
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-on-sidebar text-opacity-60 hover:text-opacity-100 hover:bg-on-sidebar/10 transition-all"
-          title={t("sidebar.logout")}
-        >
-          {/* Avatar with initials */}
-          <div className="w-8 h-8 rounded-md bg-on-sidebar bg-opacity-20 text-on-sidebar flex items-center justify-center font-medium text-label-xs flex-shrink-0 overflow-hidden">
-            {perfil?.avatar_url ? (
-              <img src={perfil.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
-            ) : (
-              user?.email?.[0]?.toUpperCase() || "A"
-            )}
-          </div>
-          {/* User info */}
-          <div className="flex-1 min-w-0 text-left">
-            <p className="text-label-sm font-medium text-on-sidebar truncate">
-              {user?.email?.split("@")[0] || t("common.user")}
-            </p>
-            <p className="text-label-xs text-on-sidebar text-opacity-90 truncate font-bold">
-              {t("sidebar.logout")}
-            </p>
-          </div>
-        </button>
+        <div className="w-full flex items-center gap-1.5 pt-0.5">
+          <button
+            type="button"
+            onClick={() => navigate("/perfil")}
+            className="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-on-sidebar text-opacity-80 hover:text-opacity-100 hover:bg-on-sidebar/10 transition-all cursor-pointer"
+            title={t("sidebar.profile")}
+          >
+            {/* Avatar with initials */}
+            <div className="w-8 h-8 rounded-md bg-on-sidebar bg-opacity-20 text-on-sidebar flex items-center justify-center font-medium text-label-xs flex-shrink-0 overflow-hidden">
+              {perfil?.avatar_url ? (
+                <img src={perfil.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                user?.email?.[0]?.toUpperCase() || "A"
+              )}
+            </div>
+            {/* User info */}
+            <div className="flex-1 min-w-0 text-left">
+              <p className="text-label-sm font-medium text-on-sidebar truncate">
+                {perfil?.primeiro_nome || user?.email?.split("@")[0] || t("common.user")}
+              </p>
+              <p className="text-[11px] text-on-sidebar/70 truncate">
+                {t("sidebar.profile")}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsLogoutModalOpen(true)}
+            className="p-2.5 rounded-lg text-on-sidebar/60 hover:text-on-sidebar hover:bg-on-sidebar/10 transition-all flex-shrink-0 cursor-pointer"
+            title={t("sidebar.logout")}
+            aria-label={t("sidebar.logout")}
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
       ) : (
         <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center p-2 rounded-lg text-on-sidebar text-opacity-60 hover:text-opacity-100 hover:bg-on-sidebar/10 transition-all"
+          type="button"
+          onClick={() => setIsLogoutModalOpen(true)}
+          className="w-full flex items-center justify-center p-2 rounded-lg text-on-sidebar text-opacity-60 hover:text-opacity-100 hover:bg-on-sidebar/10 transition-all cursor-pointer"
           title={t("sidebar.logout")}
+          aria-label={t("sidebar.logout")}
         >
           <LogOut size={18} />
         </button>
       )}
+
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirmLogout={handleLogout}
+      />
     </div>
   );
 };

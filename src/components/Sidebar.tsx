@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Logo } from "./Logo";
 import { Home, LogOut } from "lucide-react";
+import { LogoutConfirmModal } from "./LogoutConfirmModal";
 
 // Import custom hand-drawn botanical icons
 import galleryIcon from "../assets/icons/gallery.png";
@@ -31,6 +32,7 @@ export const Sidebar: React.FC = () => {
   const { pathname } = useLocation();
   const { signOut, user } = useAuth();
   const navigate = useNavigate();
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -104,10 +106,11 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Footer - User Profile */}
-      <div className="p-4 border-t border-outline-variant">
+      <div className="p-4 border-t border-outline-variant flex items-center gap-2">
         <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant hover:text-on-surface"
+          type="button"
+          onClick={() => navigate("/perfil")}
+          className="flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant hover:text-on-surface"
         >
           {/* Avatar with initials */}
           <div className="w-10 h-10 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center font-medium text-label-md flex-shrink-0">
@@ -118,14 +121,27 @@ export const Sidebar: React.FC = () => {
             <p className="text-body-sm font-medium text-on-surface truncate">
               {user?.email?.split("@")[0] || "User"}
             </p>
-            <p className="text-label-xs text-error truncate font-bold">
-              Sair
+            <p className="text-label-xs text-on-surface-variant truncate">
+              Perfil
             </p>
           </div>
-          {/* Logout icon */}
-          <LogOut size={18} className="flex-shrink-0" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsLogoutModalOpen(true)}
+          className="p-2.5 rounded-lg text-error hover:bg-error/10 transition-colors flex-shrink-0"
+          title="Sair"
+          aria-label="Sair"
+        >
+          <LogOut size={18} />
         </button>
       </div>
+
+      <LogoutConfirmModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirmLogout={handleLogout}
+      />
     </aside>
   );
 };
