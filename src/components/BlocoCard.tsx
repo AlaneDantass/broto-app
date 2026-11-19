@@ -26,11 +26,14 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
     : 0;
 
   const statusColor = {
-    Learning: "bg-secondary",
-    Career: "bg-primary",
-    Personal: "bg-tertiary",
-    Leisure: "bg-secondary-container",
+    Learning: "bg-tertiary-container text-on-tertiary-container",
+    Career: "bg-primary text-on-primary",
+    Personal: "bg-primary-container text-on-primary-container",
+    Leisure: "bg-secondary-container text-on-secondary-container",
   } as Record<string, string>;
+
+  const catKey = bloco.categoria ? `block.cat${bloco.categoria}` : "";
+  const categoryLabel = catKey && t(catKey) !== catKey ? t(catKey) : bloco.categoria;
 
   return (
     <div
@@ -40,7 +43,7 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
       }`}
     >
       {/* Color bar at the top */}
-      <ColorBar color={(bloco.icone as string) || "#D8ABDC"} className="rounded-t-xl md:rounded-t-lg" />
+      <ColorBar color={(bloco.icone as string) || "#669646"} className="rounded-t-xl md:rounded-t-lg" />
 
       {/* Main content - grows to fill available space */}
       <div className="p-4 flex flex-col flex-1">
@@ -52,13 +55,13 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
                 {t("common.active")}
               </span>
             )}
-            {bloco.categoria && (
+            {categoryLabel && (
               <span
-                className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium text-on-primary ${
-                  statusColor[bloco.categoria] || "bg-surface-variant"
+                className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                  statusColor[bloco.categoria] || "bg-surface-variant text-on-surface"
                 }`}
               >
-                {bloco.categoria}
+                {categoryLabel}
               </span>
             )}
           </div>
@@ -137,7 +140,7 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
 
         {/* Title */}
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-title-sm md:text-base font-playfair text-on-surface mb-1 line-clamp-2 md:min-h-7">
+          <h3 className="text-title-sm md:text-base font-sans font-bold text-on-surface mb-1 line-clamp-2 md:min-h-7">
             {bloco.nome}
           </h3>
           <ChevronRight

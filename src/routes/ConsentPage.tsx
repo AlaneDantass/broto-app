@@ -73,13 +73,13 @@ export const ConsentPage: React.FC = () => {
       <div className="w-full max-w-2xl bg-surface rounded-xl shadow-sm border border-outline-variant p-6 md:p-8 space-y-5">
         <div className="text-center space-y-2">
           <Logo className="w-12 h-12 mx-auto" />
-          <h1 className="text-[20px] leading-tight font-playfair text-on-surface tracking-wide">
+          <h1 className="text-[20px] leading-tight font-sans font-bold text-on-surface tracking-wide">
             {current.title}
           </h1>
           <p className="text-[11px] text-on-surface-variant leading-relaxed max-w-lg mx-auto">
             {current.intro}
           </p>
-          <p className="text-[10px] text-on-surface-variant font-dm-sans">
+          <p className="text-[10px] text-on-surface-variant font-sans">
             Etapa {step === "privacidade" ? 1 : 2} de 2
           </p>
         </div>

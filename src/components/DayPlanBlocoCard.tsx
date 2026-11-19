@@ -86,7 +86,7 @@ export const DayPlanBlocoCard: React.FC<DayPlanBlocoCardProps> = ({
         {/* Block color indicator */}
         <div
           className={`w-3 h-8 rounded-sm flex-shrink-0 ${blocoDoDia.concluido ? 'grayscale' : ''}`}
-          style={{ backgroundColor: (bloco.icone as string) || "#D8ABDC" }}
+          style={{ backgroundColor: (bloco.icone as string) || "#669646" }}
         />
 
         {/* Block info */}
@@ -96,7 +96,9 @@ export const DayPlanBlocoCard: React.FC<DayPlanBlocoCardProps> = ({
           </p>
           {bloco.categoria && (
             <p className="text-label-xs text-on-surface-variant">
-              {bloco.categoria}
+              {t(`block.cat${bloco.categoria}`) !== `block.cat${bloco.categoria}`
+                ? t(`block.cat${bloco.categoria}`)
+                : bloco.categoria}
             </p>
           )}
         </div>

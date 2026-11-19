@@ -6,10 +6,9 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
-import { getNextOrderForPriority, getPriorityColor, getPriorityLabel } from "../utils/taskOrder";
+import { getNextOrderForPriority } from "../utils/taskOrder";
 import { usePomodoroTimer } from "../hooks/usePomodoroTimer";
 import {
-  TaskCard,
   TaskModal,
   FocusMode,
   Card,
@@ -262,7 +261,7 @@ export const BlocoDetailPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-3 md:gap-4">
             <div style={{
-              backgroundColor: bloco.icone || "#D8ABDC",
+              backgroundColor: bloco.icone || "#669646",
               width: isTaskModalOpen ? 24 : 30,
               height: isTaskModalOpen ? 24 : 30,
               borderRadius: 8,
@@ -272,7 +271,7 @@ export const BlocoDetailPage: React.FC = () => {
               flexShrink: 0,
               transition: "width 0.3s ease, height 0.3s ease"
             }} />
-            <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface font-playfair">
+            <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface font-sans font-bold">
               {bloco.nome.replace(/^#[A-F0-9]{6}\s+/, "")}
             </h1>
           </div>
@@ -319,7 +318,7 @@ export const BlocoDetailPage: React.FC = () => {
           </div>
         ) : tasks.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-headline-sm text-on-surface mb-4 font-playfair">
+            <p className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
               {t("block.noTasksTitle")}
             </p>
             <p className="text-body-md text-on-surface-variant">
@@ -331,7 +330,7 @@ export const BlocoDetailPage: React.FC = () => {
             {/* Em andamento (In Progress) */}
             {inProgressTasks.length > 0 && (
               <div>
-                <h2 className="text-headline-sm text-on-surface mb-4 font-playfair">
+                <h2 className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
                   {t("block.inProgress")} ({inProgressTasks.length})
                 </h2>
                 <div className="space-y-6">
@@ -401,7 +400,7 @@ export const BlocoDetailPage: React.FC = () => {
             {/* Pendente */}
             {pendingTasks.length > 0 && (
               <div>
-                <h2 className="text-headline-sm text-on-surface mb-4 font-playfair">
+                <h2 className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
                   {t("block.pending")} ({pendingTasks.length})
                 </h2>
                 <div className="space-y-6">
@@ -474,7 +473,7 @@ export const BlocoDetailPage: React.FC = () => {
                 <div className="flex items-center justify-between mb-4">
                   <button
                     onClick={() => setIsCompletedExpanded(!isCompletedExpanded)}
-                    className="flex items-center gap-2 text-headline-sm text-on-surface-variant font-playfair hover:text-on-surface transition-colors"
+                    className="flex items-center gap-2 text-headline-sm text-on-surface-variant font-sans font-bold hover:text-on-surface transition-colors"
                   >
                     {isCompletedExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     {t("block.completed")} ({completedTasks.length})
@@ -553,7 +552,7 @@ export const BlocoDetailPage: React.FC = () => {
           setSelectedTask(null);
         }}
         initialTask={selectedTask || undefined}
-        blocoId={blocoId}
+        blocoId={blocoId || null}
         onSubmit={selectedTask ? handleUpdateTask : handleCreateTask}
         loading={isSubmitting}
       />
@@ -609,7 +608,7 @@ export const BlocoDetailPage: React.FC = () => {
           isBreakTime={pomodoroTimer.state.isBreakTime}
           taskTitle={currentPomodoroTask?.titulo}
           taskId={currentPomodoroTask?.id}
-          currentTask={currentPomodoroTask}
+          currentTask={currentPomodoroTask || undefined}
           blocTasks={tasks.filter(t => t.bloco_id === currentPomodoroTask?.bloco_id && t.status !== "concluida")}
           onPause={pomodoroTimer.pause}
           onResume={pomodoroTimer.resume}

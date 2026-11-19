@@ -3,46 +3,68 @@ import { supabase } from "../lib/supabase";
 import type { EventoCalendario } from "../types/database";
 import { useAuth } from "../contexts/AuthContext";
 import { useGoogleAgenda } from "./useGoogleAgenda";
+import {
+  dedupFetch,
+  getCachedData,
+  invalidateCachePrefix,
+  subscribeCacheKey,
+  subscribeSharedRealtime,
+} from "../utils/hookCache";
 
 /** Intervalo de polling Google → Broto (5 minutos) */
 const PULL_INTERVAL_MS = 5 * 60 * 1000;
 
 export const useEventosCalendario = () => {
   const { user } = useAuth();
-  const [eventos, setEventos] = useState<EventoCalendario[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = user ? `eventosCalendario:${user.id}` : null;
+
+  const [eventos, setEventos] = useState<EventoCalendario[]>(() =>
+    cacheKey ? getCachedData<EventoCalendario[]>(cacheKey) ?? [] : []
+  );
+  const [loading, setLoading] = useState<boolean>(() =>
+    cacheKey ? getCachedData<EventoCalendario[]>(cacheKey) === undefined : false
+  );
   const [error, setError] = useState<string | null>(null);
-  const hasLoadedRef = useRef(false);
   const pullIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { integrado, callSync } = useGoogleAgenda();
 
-  const fetchEventos = useCallback(async () => {
-    if (!user) return;
-    try {
-      if (!hasLoadedRef.current) setLoading(true);
-      const { data, error: err } = await supabase
-        .from("eventos_calendario")
-        .select("*")
-        .eq("usuario_id", user.id)
-        .order("data", { ascending: true });
+  const fetchEventos = useCallback(
+    async (force = false) => {
+      if (!user || !cacheKey) return;
+      try {
+        if (getCachedData<EventoCalendario[]>(cacheKey) === undefined) {
+          setLoading(true);
+        }
+        setError(null);
 
-      if (err) throw err;
-      setEventos(data || []);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erro ao carregar eventos"
-      );
-    } finally {
-      setLoading(false);
-      hasLoadedRef.current = true;
-    }
-  }, [user]);
+        const data = await dedupFetch<EventoCalendario[]>(
+          cacheKey,
+          async () => {
+            const { data: rows, error: err } = await supabase
+              .from("eventos_calendario")
+              .select("*")
+              .eq("usuario_id", user.id)
+              .order("data", { ascending: true });
 
-  /**
-   * Puxa eventos novos do Google Agenda para o Broto.
-   * Só executa se houver integração ativa. Silencioso — erros são logados apenas.
-   */
+            if (err) throw err;
+            return (rows || []) as EventoCalendario[];
+          },
+          { force, staleTimeMs: 15_000 }
+        );
+
+        setEventos(data);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Erro ao carregar eventos"
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user, cacheKey]
+  );
+
   const pullFromGoogle = useCallback(async () => {
     if (!integrado) return;
     try {
@@ -50,8 +72,7 @@ export const useEventosCalendario = () => {
       if (res.ok) {
         const { importados } = await res.json();
         if (importados > 0) {
-          // Recarregar lista local se houver novidades
-          await fetchEventos();
+          await fetchEventos(true);
         }
       }
     } catch (err) {
@@ -60,37 +81,39 @@ export const useEventosCalendario = () => {
   }, [integrado, callSync, fetchEventos]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !cacheKey) {
+      setEventos([]);
       setLoading(false);
       return;
     }
 
+    const cached = getCachedData<EventoCalendario[]>(cacheKey);
+    if (cached !== undefined) {
+      setEventos(cached);
+      setLoading(false);
+    }
+
     fetchEventos();
 
-    // Realtime Supabase
-    const channelId = Math.random().toString(36).substring(7);
-    const subscription = supabase
-      .channel(`eventos_calendario:${user.id}:${channelId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "eventos_calendario",
-          filter: `usuario_id=eq.${user.id}`,
-        },
-        () => {
-          fetchEventos();
-        }
-      )
-      .subscribe();
+    const unsubCache = subscribeCacheKey(cacheKey, () => {
+      const updated = getCachedData<EventoCalendario[]>(cacheKey);
+      if (updated !== undefined) setEventos(updated);
+    });
+
+    const unsubRealtime = subscribeSharedRealtime(
+      "eventos_calendario",
+      user.id,
+      () => {
+        void fetchEventos(true);
+      }
+    );
 
     return () => {
-      supabase.removeChannel(subscription);
+      unsubCache();
+      unsubRealtime();
     };
-  }, [user, fetchEventos]);
+  }, [user, cacheKey, fetchEventos]);
 
-  // Polling periódico Google → Broto (só quando integração está ativa)
   useEffect(() => {
     if (pullIntervalRef.current) {
       clearInterval(pullIntervalRef.current);
@@ -98,7 +121,6 @@ export const useEventosCalendario = () => {
     }
 
     if (integrado) {
-      // Puxa imediatamente ao conectar e depois a cada PULL_INTERVAL_MS
       pullFromGoogle();
       pullIntervalRef.current = setInterval(pullFromGoogle, PULL_INTERVAL_MS);
     }
@@ -111,17 +133,12 @@ export const useEventosCalendario = () => {
     };
   }, [integrado, pullFromGoogle]);
 
-  /**
-   * Cria um evento manual no Broto e, se houver integração ativa,
-   * replica para o Google Calendar.
-   */
   const createEvento = async (
     evento: Omit<EventoCalendario, "id" | "usuario_id" | "criado_em">,
     options?: { skipGoogleSync?: boolean }
   ): Promise<EventoCalendario | null> => {
     if (!user) throw new Error("Usuário não autenticado");
 
-    // Garante que eventos criados pelo usuário são sempre "manual"
     const eventoComOrigem = { ...evento, origem: "manual" as const };
 
     const { data: created, error: err } = await supabase
@@ -132,9 +149,9 @@ export const useEventosCalendario = () => {
 
     if (err) throw err;
 
-    await fetchEventos();
+    invalidateCachePrefix(`eventosCalendario:${user.id}`);
+    await fetchEventos(true);
 
-    // Sincronizar com Google (em background — sem bloquear a UI)
     if (integrado && created && !options?.skipGoogleSync) {
       callSync({ action: "create", evento: created }).catch((syncErr) =>
         console.error("createEvento: erro ao sincronizar com Google", syncErr)
@@ -144,28 +161,28 @@ export const useEventosCalendario = () => {
     return (created as EventoCalendario) ?? null;
   };
 
-  /**
-   * Atualiza um evento no Broto e, se for manual e tiver google_event_id,
-   * atualiza no Google Calendar.
-   */
   const updateEvento = async (
     id: string,
     updates: Partial<Omit<EventoCalendario, "id" | "usuario_id" | "criado_em">>
   ) => {
+    if (!user) throw new Error("Usuário não autenticado");
     const { error: err } = await supabase
       .from("eventos_calendario")
       .update(updates)
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
 
-    await fetchEventos();
+    invalidateCachePrefix(`eventosCalendario:${user.id}`);
+    await fetchEventos(true);
 
-    // Sincronizar com Google apenas se for evento manual com vínculo
     if (integrado) {
       const eventoAtualizado = eventos.find((e) => e.id === id);
-      if (eventoAtualizado?.origem === "manual" && eventoAtualizado?.google_event_id) {
+      if (
+        eventoAtualizado?.origem === "manual" &&
+        eventoAtualizado?.google_event_id
+      ) {
         const eventoMerged = { ...eventoAtualizado, ...updates };
         callSync({ action: "update", evento: eventoMerged }).catch((syncErr) =>
           console.error("updateEvento: erro ao sincronizar com Google", syncErr)
@@ -174,26 +191,26 @@ export const useEventosCalendario = () => {
     }
   };
 
-  /**
-   * Remove um evento do Broto e, se for manual com google_event_id,
-   * remove do Google Calendar.
-   */
   const deleteEvento = async (id: string) => {
-    // Capturar antes de deletar para ter o google_event_id
+    if (!user) throw new Error("Usuário não autenticado");
     const eventoParaDeletar = eventos.find((e) => e.id === id);
 
     const { error: err } = await supabase
       .from("eventos_calendario")
       .delete()
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
 
-    await fetchEventos();
+    invalidateCachePrefix(`eventosCalendario:${user.id}`);
+    await fetchEventos(true);
 
-    // Remover do Google se for evento manual vinculado
-    if (integrado && eventoParaDeletar?.origem === "manual" && eventoParaDeletar?.google_event_id) {
+    if (
+      integrado &&
+      eventoParaDeletar?.origem === "manual" &&
+      eventoParaDeletar?.google_event_id
+    ) {
       callSync({
         action: "delete",
         google_event_id: eventoParaDeletar.google_event_id,
@@ -224,5 +241,6 @@ export const useEventosCalendario = () => {
     getEventosDoMes,
     getEventosDoDia,
     pullFromGoogle,
+    refetch: () => fetchEventos(true),
   };
 };

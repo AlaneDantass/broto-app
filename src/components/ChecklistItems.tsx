@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Trash2, Check, X } from "lucide-react";
+import { Trash2, Check, X, Edit2 } from "lucide-react";
 import { useChecklistItems } from "../hooks/useChecklistItems";
 import { useLanguage } from "../contexts/LanguageContext";
 
@@ -13,10 +13,12 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
   showAddForm = true,
 }) => {
   const { t, language } = useLanguage();
-  const { items, addItem, toggleItem, deleteItem, getProgress } =
+  const { items, addItem, toggleItem, updateItem, deleteItem, getProgress } =
     useChecklistItems(taskId);
   const [newItemText, setNewItemText] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState("");
 
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +41,28 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
     }
   };
 
+  const startEdit = (id: string, currentText: string) => {
+    setEditingId(id);
+    setEditingText(currentText);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditingText("");
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingId || !editingText.trim()) return;
+
+    try {
+      await updateItem(editingId, editingText);
+      cancelEdit();
+    } catch (err) {
+      console.error("Erro ao editar item:", err);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       await deleteItem(id);
@@ -52,7 +76,7 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
   }
 
   const progress = getProgress();
-  const completed = items.filter(i => i.concluido).length;
+  const completed = items.filter((i) => i.concluido).length;
 
   return (
     <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
@@ -63,7 +87,7 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
             <span className="text-label-sm text-on-surface-variant">
               {t("task.checklist")}
             </span>
-            <span className="text-label-xs text-on-surface-variant">
+            <span className="text-label-xs text-on-surface-variant tabular-nums">
               {completed}/{items.length}
             </span>
           </div>
@@ -77,36 +101,111 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
       )}
 
       {/* Items List */}
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {items.map((item) => (
-          <div key={item.id} className="flex items-center gap-2 group">
+          <div key={item.id} className="flex items-center gap-1.5 group">
             <button
+              type="button"
               onClick={() => handleToggle(item.id)}
-              className="flex-shrink-0 flex items-center justify-center w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity"
-              title={item.concluido ? (language === "en" ? "Unmark" : "Desmarcar") : (language === "en" ? "Mark complete" : "Marcar concluído")}
+              aria-pressed={item.concluido}
+              aria-label={
+                item.concluido
+                  ? `${t("common.unmark")}: ${item.texto}`
+                  : `${t("common.markComplete")}: ${item.texto}`
+              }
+              className="flex-shrink-0 w-7 h-7 -ml-1 inline-flex items-center justify-center rounded-md cursor-pointer hover:bg-surface-container-high transition-colors"
+              title={
+                item.concluido
+                  ? language === "en"
+                    ? "Unmark"
+                    : "Desmarcar"
+                  : language === "en"
+                    ? "Mark complete"
+                    : "Marcar concluído"
+              }
             >
               {item.concluido ? (
-                <div className="w-5 h-5 rounded border-2 border-[#6B705C] bg-[#6B705C]" />
+                <div className="w-5 h-5 rounded border-2 border-primary bg-primary flex items-center justify-center">
+                  <Check size={13} strokeWidth={3} className="text-white" aria-hidden="true" />
+                </div>
               ) : (
-                <div className="w-5 h-5 rounded border-2 border-[#A5A58D]" />
+                <div className="w-5 h-5 rounded border-2 border-outline" />
               )}
             </button>
-            <span
-              className={`flex-1 text-body-sm transition-all ${
-                item.concluido
-                  ? "line-through text-on-surface-variant"
-                  : "text-on-surface"
-              }`}
-            >
-              {item.texto}
-            </span>
-            <button
-              onClick={() => handleDelete(item.id)}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded"
-              title={language === "en" ? "Delete item" : "Deletar item"}
-            >
-              <Trash2 size={16} />
-            </button>
+
+            {editingId === item.id ? (
+              <form onSubmit={handleSaveEdit} className="flex-1 flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={editingText}
+                  onChange={(e) => setEditingText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      cancelEdit();
+                    }
+                  }}
+                  aria-label={t("task.editItem")}
+                  autoFocus
+                  className="flex-1 px-2.5 py-1 bg-surface border border-primary rounded text-body-sm text-on-surface focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!editingText.trim()}
+                  aria-label={t("task.saveItem")}
+                  title={t("task.saveItem")}
+                  className="w-8 h-8 inline-flex items-center justify-center text-primary hover:bg-primary-container rounded transition-colors disabled:opacity-50"
+                >
+                  <Check size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelEdit}
+                  aria-label={t("common.cancel")}
+                  title={t("common.cancel")}
+                  className="w-8 h-8 inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded transition-colors"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </form>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => startEdit(item.id, item.texto)}
+                  className={`flex-1 text-left text-body-sm py-1 px-1 rounded hover:bg-surface-container-high/60 transition-colors cursor-text ${
+                    item.concluido
+                      ? "line-through text-on-surface-variant"
+                      : "text-on-surface"
+                  }`}
+                  title={t("task.editItem")}
+                >
+                  {item.texto}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startEdit(item.id, item.texto)}
+                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity w-7 h-7 inline-flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded"
+                  aria-label={`${t("task.editItem")}: ${item.texto}`}
+                  title={t("task.editItem")}
+                >
+                  <Edit2 size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(item.id)}
+                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity w-7 h-7 inline-flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded"
+                  aria-label={
+                    language === "en"
+                      ? `Delete item: ${item.texto}`
+                      : `Deletar item: ${item.texto}`
+                  }
+                  title={language === "en" ? "Delete item" : "Deletar item"}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -116,8 +215,9 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
         <div>
           {!isAdding ? (
             <button
+              type="button"
               onClick={() => setIsAdding(true)}
-              className="w-full px-3 py-2 text-label-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors text-left"
+              className="w-full px-3 py-2 text-label-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors text-left cursor-pointer"
             >
               {t("task.addChecklist")}
             </button>
@@ -134,9 +234,10 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
               <button
                 type="submit"
                 disabled={!newItemText.trim()}
-                className="p-2 text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors disabled:opacity-50"
+                aria-label={t("common.save")}
+                className="w-9 h-9 inline-flex items-center justify-center text-primary hover:bg-primary-container rounded transition-colors disabled:opacity-50"
               >
-                <Check size={18} />
+                <Check size={18} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -144,9 +245,10 @@ export const ChecklistItems: React.FC<ChecklistItemsProps> = ({
                   setIsAdding(false);
                   setNewItemText("");
                 }}
-                className="p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
+                aria-label={t("common.cancel")}
+                className="w-9 h-9 inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high rounded transition-colors"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </form>
           )}

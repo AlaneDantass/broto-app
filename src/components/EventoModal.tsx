@@ -46,7 +46,10 @@ export const EventoModal: React.FC<EventoModalProps> = ({
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved) as ColorPreset[];
+        return parsed.map((p) =>
+          p.color.toUpperCase() === "#F15BB5" ? { ...p, color: "#577E44" } : p
+        );
       } catch (e) {
         console.error(e);
       }
@@ -57,7 +60,7 @@ export const EventoModal: React.FC<EventoModalProps> = ({
       { id: "2", color: "#2A9D8F", label: language === "en" ? "Work" : "Trabalhos" },
       { id: "3", color: "#457B9D", label: language === "en" ? "Studies" : "Estudos" },
       { id: "4", color: "#8338EC", label: language === "en" ? "Leisure" : "Lazer" },
-      { id: "5", color: "#F15BB5", label: language === "en" ? "Personal" : "Pessoal" }
+      { id: "5", color: "#577E44", label: language === "en" ? "Personal" : "Pessoal" }
     ];
   });
 
@@ -402,6 +405,52 @@ export const EventoModal: React.FC<EventoModalProps> = ({
           </div>
         </form>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(presetToDelete)}
+        onClose={() => setPresetToDelete(null)}
+        onConfirm={() => {
+          if (!presetToDelete) return;
+          const updated = presets.filter((p) => p.id !== presetToDelete);
+          savePresetsToStorage(updated);
+          if (cor === presets.find((p) => p.id === presetToDelete)?.color) {
+            setCor(updated[0]?.color || "#577E44");
+          }
+          setPresetToDelete(null);
+        }}
+        title={language === "en" ? "Remove classification?" : "Remover classificação?"}
+        message={
+          language === "en"
+            ? "Existing events keep their color, only this quick shortcut is removed."
+            : "Os eventos existentes mantêm a cor; apenas este atalho de classificação será removido."
+        }
+        confirmLabel={language === "en" ? "Remove" : "Remover"}
+        isDanger
+      />
+
+      <ConfirmModal
+        isOpen={isDeleteEventOpen}
+        onClose={() => setIsDeleteEventOpen(false)}
+        onConfirm={async () => {
+          if (!initialData?.id || !onDelete) return;
+          setSubmitting(true);
+          try {
+            await onDelete(initialData.id);
+            setIsDeleteEventOpen(false);
+            onClose();
+          } finally {
+            setSubmitting(false);
+          }
+        }}
+        title={language === "en" ? "Delete event?" : "Deletar evento?"}
+        message={
+          language === "en"
+            ? "This action cannot be undone."
+            : "Esta ação não pode ser desfeita."
+        }
+        confirmLabel={language === "en" ? "Delete" : "Deletar"}
+        isDanger
+      />
     </Modal>
   );
 };

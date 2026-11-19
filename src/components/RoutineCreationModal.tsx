@@ -24,7 +24,6 @@ import { usePerfil } from "../hooks/usePerfil";
 import { useAuth } from "../contexts/AuthContext";
 import {
   PASTEL_SWATCHES,
-  PASTEL_GREEN_UNIFIED,
   getPastelStyle,
 } from "../utils/pastelColors";
 
@@ -110,7 +109,10 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved) as ColorPreset[];
+        return parsed.map((p) =>
+          p.color.toUpperCase() === "#F15BB5" ? { ...p, color: "#577E44" } : p
+        );
       } catch (e) {
         console.error(e);
       }
@@ -120,7 +122,7 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
       { id: "2", color: "#2A9D8F", label: language === "en" ? "Work" : "Trabalhos" },
       { id: "3", color: "#457B9D", label: language === "en" ? "Studies" : "Estudos" },
       { id: "4", color: "#8338EC", label: language === "en" ? "Leisure" : "Lazer" },
-      { id: "5", color: "#F15BB5", label: language === "en" ? "Personal" : "Pessoal" },
+      { id: "5", color: "#577E44", label: language === "en" ? "Personal" : "Pessoal" },
     ];
   });
 

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Calendar, Trash2 } from "lucide-react";
 import { useDatasImportantes } from "../hooks/useDatasImportantes";
 import { Modal } from "./Modal";
+import { ConfirmModal } from "./ConfirmModal";
 import { useLanguage } from "../contexts/LanguageContext";
 
 interface DatasImportantesSectionProps {
@@ -19,6 +20,7 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
   const [descricao, setDescricao] = useState("");
   const [dataVal, setDataVal] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +48,7 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
   return (
     <div className="mt-8">
       <div className="flex items-center justify-between border-b border-outline-variant pb-2 mb-4">
-        <h2 className="text-headline-sm text-on-surface font-playfair flex items-center gap-2">
+        <h2 className="text-headline-sm text-on-surface font-sans font-bold flex items-center gap-2">
           <Calendar size={20} className="text-primary" />
           {t("dates.title")}
         </h2>
@@ -92,8 +94,8 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
                 <button
                   type="button"
                   aria-label={`Excluir ${d.titulo}`}
-                  onClick={() => deleteData(d.id)}
-                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex-shrink-0"
+                  onClick={() => setDeleteTargetId(d.id)}
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-all flex-shrink-0"
                   title="Excluir"
                 >
                   <Trash2 size={16} aria-hidden="true" />
@@ -169,6 +171,25 @@ export const DatasImportantesSection: React.FC<DatasImportantesSectionProps> = (
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={async () => {
+          if (deleteTargetId) {
+            await deleteData(deleteTargetId);
+            setDeleteTargetId(null);
+          }
+        }}
+        title={language === "en" ? "Delete important date?" : "Excluir data importante?"}
+        message={
+          language === "en"
+            ? "This action cannot be undone."
+            : "Esta ação não pode ser desfeita."
+        }
+        confirmLabel={language === "en" ? "Delete" : "Excluir"}
+        isDanger
+      />
     </div>
   );
 };

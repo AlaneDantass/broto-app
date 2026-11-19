@@ -44,3 +44,6 @@ export { DatasImportantesSection } from "./DatasImportantesSection";
 export { EventCountdownSection } from "./EventCountdownSection";
 export * from './RoutineGrid';
 export * from './CustomSelect';
+export { TopProgressBar } from "./TopProgressBar";
+export { ErrorBoundary } from "./ErrorBoundary";
+export { ErrorState, OfflineBanner } from "./ErrorState";

@@ -5,7 +5,6 @@ import { useEventosCalendario } from "../hooks/useEventosCalendario";
 import {
   Plus,
   X,
-  Trash2,
   Calendar,
   CheckCircle2,
   Check,
@@ -13,7 +12,6 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  Clock,
 } from "lucide-react";
 import { Card } from "./Card";
 import { RoutineCreationModal } from "./RoutineCreationModal";
@@ -124,6 +122,7 @@ export const RoutineGrid: React.FC = () => {
   
   const [editingEvent, setEditingEvent] = useState<Partial<EventoRotina> | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Estado de redimensionamento estilo Google Agenda (arrastar borda + efeito imã de 15 min)
   const [resizingEvent, setResizingEvent] = useState<ResizeState | null>(null);
@@ -542,7 +541,7 @@ export const RoutineGrid: React.FC = () => {
       delete rawAll[i];
     }
 
-    rawAll[selectedWeekStartStr] = currentWeekTags;
+    (rawAll as Record<string, unknown>)[selectedWeekStartStr] = currentWeekTags;
 
     try {
       await updateConfig({ tags_rotina_semanal: rawAll });
@@ -883,7 +882,7 @@ export const RoutineGrid: React.FC = () => {
       }
     } catch (err) {
       console.error("Erro ao salvar evento:", err);
-      alert("Erro ao salvar: Verifique se a coluna 'eventos_rotina_semanal' existe no banco de dados.");
+      setSaveError("Não foi possível salvar esta alteração no momento. Tente novamente.");
     }
   };
 
@@ -960,10 +959,18 @@ export const RoutineGrid: React.FC = () => {
 
   return (
     <Card className="mt-8 flex-1 overflow-hidden flex flex-col">
+      {saveError && (
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-error-container text-on-error-container text-body-sm flex items-center justify-between gap-2">
+          <span>{saveError}</span>
+          <button type="button" onClick={() => setSaveError(null)} className="text-xs underline">
+            Fechar
+          </button>
+        </div>
+      )}
       {/* Header com Título, Navegação de Semanas e Google Agenda */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <h2 className="text-headline-sm text-on-surface font-playfair">Quadro de Rotina</h2>
+          <h2 className="text-headline-sm text-on-surface font-sans font-bold">Quadro de Rotina</h2>
 
           {/* Controles de Navegação de Semana */}
           <div className="flex items-center gap-2 bg-surface-variant/40 rounded-lg p-1 border border-outline-variant">

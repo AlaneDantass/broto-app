@@ -144,7 +144,7 @@ export const DayPlanSelectionModal: React.FC<DayPlanSelectionModalProps> = ({
                         className="w-3 h-6 rounded-sm flex-shrink-0"
                         style={{
                           backgroundColor:
-                            (bloco.icone as string) || "#D8ABDC",
+                            (bloco.icone as string) || "#669646",
                         }}
                       />
 
@@ -163,7 +163,9 @@ export const DayPlanSelectionModal: React.FC<DayPlanSelectionModalProps> = ({
                       {/* Category badge */}
                       {bloco.categoria && (
                         <span className="text-label-xs px-1.5 py-0.5 rounded bg-surface-container-high flex-shrink-0">
-                          {bloco.categoria}
+                          {t(`block.cat${bloco.categoria}`) !== `block.cat${bloco.categoria}`
+                            ? t(`block.cat${bloco.categoria}`)
+                            : bloco.categoria}
                         </span>
                       )}
                     </button>
@@ -213,7 +215,7 @@ export const DayPlanSelectionModal: React.FC<DayPlanSelectionModalProps> = ({
                         className="w-3 h-5 rounded-sm flex-shrink-0"
                         style={{
                           backgroundColor:
-                            (bloco.icone as string) || "#D8ABDC",
+                            (bloco.icone as string) || "#669646",
                         }}
                       />
                       <p className="text-body-sm text-on-surface font-medium truncate">

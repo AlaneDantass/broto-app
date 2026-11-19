@@ -63,14 +63,36 @@ export const SensorialProvider: React.FC<{ children: React.ReactNode }> = ({
   // IDs de eventos que já receberam alerta nesta sessão — evita repetição
   const alertadosRef = useRef<Set<string>>(new Set());
 
+  const THEME_COLORS: Record<string, string> = {
+    claro: "#405d32",
+    escuro: "#253b1b",
+    alto_contraste: "#000000",
+    noturno_ultra_suave: "#1e1a12",
+  };
+
+  const syncThemeColorMeta = (tema: string) => {
+    const color = THEME_COLORS[tema] || THEME_COLORS.claro;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "theme-color");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", color);
+  };
+
   // ── Aplica a partir do localStorage imediatamente (sem flash) ───────────
   useEffect(() => {
     const html = document.documentElement;
+    const initialTema = localStorage.getItem("broto_tema") ?? "claro";
     const initialPoucasCores = localStorage.getItem("broto_poucas_cores") ?? "false";
-    html.setAttribute("data-tema",              localStorage.getItem("broto_tema") ?? "claro");
+    const initialFontScale = localStorage.getItem("broto_tamanho_fonte") ?? "normal";
+    html.setAttribute("data-tema",              initialTema);
     html.setAttribute("data-reduzir-animacoes", localStorage.getItem("broto_reduzir_animacoes") ?? "false");
     html.setAttribute("data-poucas-cores",      initialPoucasCores);
     html.setAttribute("data-preto-branco",      localStorage.getItem("broto_preto_branco") ?? "false");
+    html.setAttribute("data-tamanho-fonte",     initialFontScale);
+    syncThemeColorMeta(initialTema);
     setPoucasCoresAtivo(initialPoucasCores === "true");
 
     const observer = new MutationObserver(() => {
@@ -89,11 +111,14 @@ export const SensorialProvider: React.FC<{ children: React.ReactNode }> = ({
     const reduzir     = String(config.reduzir_animacoes_ativo ?? false);
     const poucasCores = String(config.poucas_cores_pouco_texto_ativo ?? false);
     const pretoBranco = String(config.modo_preto_branco_ativo ?? false);
+    const tamanhoFonte = config.tamanho_fonte ?? (localStorage.getItem("broto_tamanho_fonte") || "normal");
 
     html.setAttribute("data-tema",              tema);
     html.setAttribute("data-reduzir-animacoes", reduzir);
     html.setAttribute("data-poucas-cores",      poucasCores);
     html.setAttribute("data-preto-branco",      pretoBranco);
+    html.setAttribute("data-tamanho-fonte",     tamanhoFonte);
+    syncThemeColorMeta(tema);
     setPoucasCoresAtivo(poucasCores === "true");
 
     // Persiste no localStorage para a próxima navegação/render ser instantânea
@@ -101,7 +126,8 @@ export const SensorialProvider: React.FC<{ children: React.ReactNode }> = ({
     localStorage.setItem("broto_reduzir_animacoes",   reduzir);
     localStorage.setItem("broto_poucas_cores",        poucasCores);
     localStorage.setItem("broto_preto_branco",        pretoBranco);
-  }, [config?.tema, config?.reduzir_animacoes_ativo, config?.poucas_cores_pouco_texto_ativo, config?.modo_preto_branco_ativo]);
+    localStorage.setItem("broto_tamanho_fonte",       tamanhoFonte);
+  }, [config?.tema, config?.reduzir_animacoes_ativo, config?.poucas_cores_pouco_texto_ativo, config?.modo_preto_branco_ativo, config?.tamanho_fonte]);
 
 
   // ── Lembretes de Transição ───────────────────────────────────────────────
@@ -158,7 +184,7 @@ export const SensorialProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // ── Valor do context ─────────────────────────────────────────────────────
   const value: SensorialContextValue = {
-    somRecompensaAtivo: config?.som_recompensa_ativo ?? false,
+    somRecompensaAtivo: config?.som_recompensa_ativo ?? true,
     poucasCoresAtivo,
     alertaTransicao,
     dismissAlerta,

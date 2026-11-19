@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { usePerfil } from "../hooks/usePerfil";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
-import { Card, SkeletonLoader, LogoutConfirmModal } from "../components";
+import { Card, SkeletonLoader, LogoutConfirmModal, PasswordCreator, isPasswordValid } from "../components";
 import { Upload, X, CheckCircle2, User as UserIcon, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -123,6 +123,16 @@ export const PerfilPage: React.FC = () => {
       });
 
       // 2. Atualizar Auth (Email e Senha se foram alterados)
+      if (password && !isPasswordValid(password)) {
+        setErrorMessage(
+          t("auth.passwordRequirements") !== "auth.passwordRequirements"
+            ? t("auth.passwordRequirements")
+            : "A nova senha precisa atender a todos os requisitos de segurança."
+        );
+        setIsSaving(false);
+        return;
+      }
+
       if (email !== user?.email || password) {
         const updates: any = {};
         if (email !== user?.email) updates.email = email;
@@ -145,7 +155,7 @@ export const PerfilPage: React.FC = () => {
   if (loading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-headline-lg font-playfair mb-6">{t("profile.title")}</h1>
+        <h1 className="text-headline-lg font-sans font-bold mb-6">{t("profile.title")}</h1>
         <SkeletonLoader variant="card" lines={8} />
       </div>
     );
@@ -153,7 +163,7 @@ export const PerfilPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      <h1 className="text-headline-lg text-on-surface font-playfair border-b border-outline-variant pb-4">
+      <h1 className="text-headline-lg text-on-surface font-sans font-bold border-b border-outline-variant pb-4 md:pr-14">
         {t("profile.title")}
       </h1>
 
@@ -260,20 +270,18 @@ export const PerfilPage: React.FC = () => {
 
         {/* Password */}
         <div>
-          <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
-            <div>
+          <div className="flex flex-col lg:flex-row items-start justify-between gap-6">
+            <div className="lg:max-w-sm">
               <h3 className="text-title-md font-medium text-on-surface mb-1">{t("profile.password")}</h3>
               <p className="text-body-sm text-on-surface-variant">
                 {t("profile.passwordInfo")}
               </p>
             </div>
-            <div className="w-full sm:w-72 flex flex-col gap-2 shrink-0">
-              <input 
-                type="password"
-                placeholder={t("profile.newPassword")}
+            <div className="w-full lg:max-w-sm flex flex-col gap-2 shrink-0">
+              <PasswordCreator
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="input w-full"
+                onChange={setPassword}
+                label={t("profile.newPassword")}
               />
             </div>
           </div>

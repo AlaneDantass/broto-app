@@ -198,7 +198,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
 
           {/* Timer Text */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <p className={`font-playfair text-7xl font-bold ${textColor} drop-shadow-sm`}>
+            <p className={`font-sans tabular-nums text-7xl font-bold ${textColor} drop-shadow-sm`}>
               {formatTime(timeRemaining)}
             </p>
             <p className={`text-label-md ${textColor} font-medium mt-2 drop-shadow-sm`}>
@@ -244,7 +244,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
         {/* Focus Time Today */}
         <div>
           <p className="text-label-sm text-on-surface-variant mb-2">Tempo de foco hoje</p>
-          <p className="text-headline-md font-playfair text-on-surface">
+          <p className="text-headline-md font-sans font-bold tabular-nums text-on-surface">
             {formatTotalTime(totalFocusToday)}
           </p>
         </div>
@@ -314,7 +314,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
               </p>
               <h3
                 id="pomodoro-exit-title"
-                className="text-title-lg font-playfair font-bold text-on-surface"
+                className="text-title-lg font-sans font-bold text-on-surface"
               >
                 O que deseja fazer com este ciclo?
               </h3>

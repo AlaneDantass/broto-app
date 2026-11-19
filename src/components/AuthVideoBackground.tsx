@@ -4,19 +4,34 @@ const POSTER_SRC = "/img/login-poster.jpg";
 const WEBM_SRC = "/media/login-bg.webm";
 const MP4_SRC = "/media/login-bg.mp4";
 
-/** Retorna true quando o vídeo NÃO deve ser carregado (telas pequenas ou reduced motion). */
+/** Retorna true quando o vídeo NÃO deve ser carregado (telas pequenas, reduced motion ou preferência sensorial). */
 const useStaticBackground = (): boolean => {
   const query = "(max-width: 767px), (prefers-reduced-motion: reduce)";
-  const [isStatic, setIsStatic] = useState(
-    () => typeof window !== "undefined" && window.matchMedia(query).matches
-  );
+  const computeStatic = () => {
+    if (typeof window === "undefined") return true;
+    const reducedAttr =
+      document.documentElement.getAttribute("data-reduzir-animacoes") === "true";
+    return reducedAttr || window.matchMedia(query).matches;
+  };
+
+  const [isStatic, setIsStatic] = useState(computeStatic);
 
   useEffect(() => {
     const mql = window.matchMedia(query);
-    const update = () => setIsStatic(mql.matches);
+    const update = () => setIsStatic(computeStatic());
     update();
     mql.addEventListener("change", update);
-    return () => mql.removeEventListener("change", update);
+
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-reduzir-animacoes"],
+    });
+
+    return () => {
+      mql.removeEventListener("change", update);
+      observer.disconnect();
+    };
   }, []);
 
   return isStatic;
@@ -37,7 +52,6 @@ export const AuthVideoBackground: React.FC = () => {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    // React nem sempre emite o atributo `muted`; garante autoplay em navegadores estritos.
     video.muted = true;
     video.play().catch(() => {
       // Autoplay bloqueado: o poster continua visível.

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Logo } from "./Logo";
 import { Home, LogOut } from "lucide-react";
@@ -49,7 +49,7 @@ export const Sidebar: React.FC = () => {
       <div className="p-6 border-b border-outline-variant">
         <div className="flex items-center gap-3 mb-2">
           <Logo className="w-8 h-8 text-primary" />
-          <h1 className="text-headline-sm font-playfair font-normal text-on-surface">
+          <h1 className="text-headline-sm font-sans font-semibold text-on-surface">
             Broto
           </h1>
         </div>
@@ -65,8 +65,9 @@ export const Sidebar: React.FC = () => {
           <p className="text-label-sm text-on-surface-variant font-medium px-4 uppercase tracking-wide">
             Meu Dia
           </p>
-          <a
-            href="/"
+          <Link
+            to="/"
+            aria-current={pathname === "/" || pathname === "/dashboard" ? "page" : undefined}
             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
               pathname === "/" || pathname === "/dashboard"
                 ? "bg-primary-container text-on-primary-container font-medium"
@@ -75,7 +76,7 @@ export const Sidebar: React.FC = () => {
           >
             <Home size={20} />
             <span className="text-body-md">Home</span>
-          </a>
+          </Link>
         </div>
 
         {/* ORGANIZAR section */}
@@ -87,9 +88,10 @@ export const Sidebar: React.FC = () => {
             {NAV_ITEMS.map((item) => {
               const isActive = pathname === item.path;
               return (
-                <a
+                <Link
                   key={item.path}
-                  href={item.path}
+                  to={item.path}
+                  aria-current={isActive ? "page" : undefined}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                     isActive
                       ? "bg-primary-container text-on-primary-container font-medium"
@@ -98,7 +100,7 @@ export const Sidebar: React.FC = () => {
                 >
                   <img src={item.icon} alt="" className="w-6 h-6 object-contain" />
                   <span className="text-body-md">{item.label}</span>
-                </a>
+                </Link>
               );
             })}
           </div>

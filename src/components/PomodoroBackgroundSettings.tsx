@@ -1,11 +1,9 @@
 import React, { useState, useRef } from "react";
 import { useConfiguracoes } from "../hooks/useConfiguracoes";
 import { Image, Palette, LayoutTemplate, Upload } from "lucide-react";
-import { useLanguage } from "../contexts/LanguageContext";
 
 export const PomodoroBackgroundSettings: React.FC = () => {
   const { config, updateConfig } = useConfiguracoes();
-  const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Local state for immediate UI feedback before save completes
@@ -16,6 +14,7 @@ export const PomodoroBackgroundSettings: React.FC = () => {
     config?.fundo_pomodoro_cor || "#10b981"
   );
   const [isCompressing, setIsCompressing] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [hasLocalImage, setHasLocalImage] = useState<boolean>(
     !!localStorage.getItem("broto_pomodoro_bg_image")
   );
@@ -65,11 +64,12 @@ export const PomodoroBackgroundSettings: React.FC = () => {
           const dataUrl = canvas.toDataURL("image/jpeg", 0.6);
           try {
             localStorage.setItem("broto_pomodoro_bg_image", dataUrl);
+            setUploadError(null);
             setHasLocalImage(true);
             handleTypeChange("imagem");
           } catch (error) {
             console.error("Failed to save image to localStorage", error);
-            alert("A imagem é muito grande, mesmo após a compressão.");
+            setUploadError("A imagem é muito grande, mesmo após a compressão.");
           }
         }
         setIsCompressing(false);
@@ -200,12 +200,18 @@ export const PomodoroBackgroundSettings: React.FC = () => {
               <Upload size={32} className="mb-2 opacity-50" />
               <p className="text-body-md text-center mb-4">Nenhuma imagem carregada</p>
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-primary text-on-primary rounded-lg font-medium hover:brightness-110 transition-all"
+                className="px-4 py-2 bg-primary text-on-primary rounded-lg font-medium hover:brightness-110 transition-all cursor-pointer"
               >
                 Fazer Upload
               </button>
             </div>
+          )}
+          {uploadError && (
+            <p role="alert" className="text-xs text-error mt-1">
+              {uploadError}
+            </p>
           )}
         </div>
       )}

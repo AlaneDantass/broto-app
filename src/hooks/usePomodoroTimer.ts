@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useConfiguracoes } from "./useConfiguracoes";
 import { useSensorial } from "../contexts/SensorialContext";
-import { playRewardSound } from "../utils/rewardSound";
+import { playRewardSound, unlockAudioContext } from "../utils/rewardSound";
 
 interface PomodoroState {
   isActive: boolean;
@@ -26,7 +26,7 @@ export const usePomodoroTimer = () => {
     isBreakTime: false,
   });
 
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const callbackRef = useRef<{
     onComplete?: () => void;
     onBreakComplete?: () => void;
@@ -34,6 +34,7 @@ export const usePomodoroTimer = () => {
 
   const startPomodoro = useCallback(
     (taskId: string, onComplete?: () => void) => {
+      void unlockAudioContext();
       const totalSeconds = (config?.duracao_pomodoro_minutos || 25) * 60;
       setState(prev => ({
         ...prev,
@@ -51,6 +52,7 @@ export const usePomodoroTimer = () => {
 
   const startBreak = useCallback(
     (isLong: boolean, onComplete?: () => void) => {
+      void unlockAudioContext();
       const breakDuration = isLong
         ? config?.duracao_pausa_longa_minutos || 15
         : config?.duracao_pausa_curta_minutos || 5;
@@ -74,6 +76,7 @@ export const usePomodoroTimer = () => {
   }, []);
 
   const resume = useCallback(() => {
+    void unlockAudioContext();
     setState(prev => ({ ...prev, isPaused: false }));
   }, []);
 
@@ -109,7 +112,7 @@ export const usePomodoroTimer = () => {
               ? config?.duracao_pausa_longa_minutos || 15
               : config?.duracao_pausa_curta_minutos || 5;
             const breakSeconds = breakDuration * 60;
-            const autoStartBreak = config?.inicio_automatico_pausa_ativo || false;
+            const autoStartBreak = config?.inicio_automatico_pausa_ativo ?? true;
             
             return {
               ...prev,

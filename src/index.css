@@ -1,53 +1,54 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TEMA: CLARO (padrão)
-   Paleta original do Broto — verde/creme/terracota
+   Paleta oficial do Broto — Botanical Serenity (sem tons pink/rosa)
    ═══════════════════════════════════════════════════════════════════════════ */
 :root,
 [data-tema="claro"] {
+  color-scheme: light;
+  --broto-font-scale: 1;
+
   /* Surface */
   --color-surface:                    #ffffff;
-  --color-surface-dim:                #ffffff;
+  --color-surface-dim:                #f1f4ee;
   --color-surface-bright:             #ffffff;
   --color-surface-container-lowest:   #ffffff;
-  --color-surface-container-low:      #ffffff;
-  --color-surface-container:          #ffffff;
-  --color-surface-container-high:     #ffffff;
-  --color-surface-container-highest:  #ffffff;
-  --color-surface-variant:            #ffffff;
+  --color-surface-container-low:      #f7f9f5;
+  --color-surface-container:          #fdfdfb;
+  --color-surface-container-high:     #eef2eb;
+  --color-surface-container-highest:  #e3e9df;
+  --color-surface-variant:            #e8ede5;
   --color-on-surface:                 #2f2a1d;
-  --color-on-surface-variant:         #505d46;
+  --color-on-surface-variant:         #4a5741;
   --color-inverse-surface:            #463d2b;
   --color-inverse-on-surface:         #ffffff;
   --color-surface-tint:               #577e44;
 
   /* Outline */
-  --color-outline:                    #788c69;
+  --color-outline:                    #728564;
   --color-outline-variant:            #cbd3c5;
 
-  /* Primary */
+  /* Primary (Verde Broto) */
   --color-primary:                    #577e44;
   --color-on-primary:                 #ffffff;
   --color-primary-container:          #ddead7;
-  --color-on-primary-container:       #2e4224;
+  --color-on-primary-container:       #263b1c;
   --color-inverse-primary:            #c1d8b6;
 
-  /* Secondary */
-  --color-secondary:                  #a04b59;
+  /* Secondary (Azul Periwinkle contrastante da paleta Botanical Serenity) */
+  --color-secondary:                  #535d7d;
   --color-on-secondary:               #ffffff;
-  --color-secondary-container:        #efdcdf;
-  --color-on-secondary-container:     #53272f;
+  --color-secondary-container:        #dce2f9;
+  --color-on-secondary-container:     #2b3452;
 
-  /* Tertiary */
-  --color-tertiary:                   #7f5991;
+  /* Tertiary (Lavanda Suave) */
+  --color-tertiary:                   #695778;
   --color-on-tertiary:                #ffffff;
-  --color-tertiary-container:         #e5dcea;
-  --color-on-tertiary-container:      #45304f;
+  --color-tertiary-container:         #e8dff0;
+  --color-on-tertiary-container:      #3f2f4e;
 
   /* Error */
   --color-error:                      #a13d36;
@@ -67,9 +68,9 @@
   --color-grid-container:             #ffffff;
 
   /* Scrollbar */
-  --sb-track-color:                   #f5f5f5;
+  --sb-track-color:                   #f1f4ee;
   --sb-thumb-color:                   #798d73;
-  --sb-thumb-hover:                   #698062;
+  --sb-thumb-hover:                   #577e44;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -77,6 +78,8 @@
    Fundos escuros quentes, verdes mais suaves
    ═══════════════════════════════════════════════════════════════════════════ */
 [data-tema="escuro"] {
+  color-scheme: dark;
+
   /* Surface */
   --color-surface:                    #1e1c18;
   --color-surface-dim:                #161410;
@@ -88,13 +91,13 @@
   --color-surface-container-highest:  #3d3a34;
   --color-surface-variant:            #3a3d36;
   --color-on-surface:                 #e5e0d6;
-  --color-on-surface-variant:         #b0bba8;
+  --color-on-surface-variant:         #b5c0ad;
   --color-inverse-surface:            #e5e0d6;
   --color-inverse-on-surface:         #2a2824;
   --color-surface-tint:               #89b876;
 
   /* Outline */
-  --color-outline:                    #637560;
+  --color-outline:                    #6b7e67;
   --color-outline-variant:            #3a4a36;
 
   /* Primary */
@@ -104,11 +107,11 @@
   --color-on-primary-container:       #c4ddb6;
   --color-inverse-primary:            #577e44;
 
-  /* Secondary */
-  --color-secondary:                  #e08a96;
-  --color-on-secondary:               #5a1f2a;
-  --color-secondary-container:        #6e2f3a;
-  --color-on-secondary-container:     #f5c0c7;
+  /* Secondary (Periwinkle suave no escuro) */
+  --color-secondary:                  #bbc5ea;
+  --color-on-secondary:               #232c48;
+  --color-secondary-container:        #3c4664;
+  --color-on-secondary-container:     #dae1ff;
 
   /* Tertiary */
   --color-tertiary:                   #c49fd5;
@@ -141,19 +144,21 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TEMA: ALTO CONTRASTE
-   Preto/branco puro, sem gradações — máxima legibilidade
+   Preto/branco puro, máxima legibilidade
    ═══════════════════════════════════════════════════════════════════════════ */
 [data-tema="alto_contraste"] {
+  color-scheme: light;
+
   /* Surface */
   --color-surface:                    #ffffff;
   --color-surface-dim:                #e0e0e0;
   --color-surface-bright:             #ffffff;
   --color-surface-container-lowest:   #ffffff;
-  --color-surface-container-low:      #f0f0f0;
+  --color-surface-container-low:      #f2f2f2;
   --color-surface-container:          #f0f0f0;
   --color-surface-container-high:     #e0e0e0;
   --color-surface-container-highest:  #d0d0d0;
-  --color-surface-variant:            #e8e8e8;
+  --color-surface-variant:            #e4e4e4;
   --color-on-surface:                 #000000;
   --color-on-surface-variant:         #111111;
   --color-inverse-surface:            #000000;
@@ -171,11 +176,11 @@
   --color-on-primary-container:       #002000;
   --color-inverse-primary:            #66cc66;
 
-  /* Secondary */
-  --color-secondary:                  #7a0020;
+  /* Secondary (Azul Marinho Alto Contraste) */
+  --color-secondary:                  #002b5c;
   --color-on-secondary:               #ffffff;
-  --color-secondary-container:        #ffd0d8;
-  --color-on-secondary-container:     #3a0010;
+  --color-secondary-container:        #cce0ff;
+  --color-on-secondary-container:     #001530;
 
   /* Tertiary */
   --color-tertiary:                   #4a007a;
@@ -208,9 +213,11 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TEMA: NOTURNO ULTRA-SUAVE
-   Tons de mogno/âmbar quentes, baixo contraste — confortável à noite
+   Tons de mogno/âmbar quentes, confortável à noite
    ═══════════════════════════════════════════════════════════════════════════ */
 [data-tema="noturno_ultra_suave"] {
+  color-scheme: dark;
+
   /* Surface */
   --color-surface:                    #2a2218;
   --color-surface-dim:                #1e1912;
@@ -222,7 +229,7 @@
   --color-surface-container-highest:  #423a32;
   --color-surface-variant:            #3d3426;
   --color-on-surface:                 #d4c5a8;
-  --color-on-surface-variant:         #a89880;
+  --color-on-surface-variant:         #b2a38a;
   --color-inverse-surface:            #d4c5a8;
   --color-inverse-on-surface:         #2e2820;
   --color-surface-tint:               #a09070;
@@ -238,11 +245,11 @@
   --color-on-primary-container:       #c4d4a8;
   --color-inverse-primary:            #577e44;
 
-  /* Secondary */
-  --color-secondary:                  #c49080;
-  --color-on-secondary:               #3a1a10;
-  --color-secondary-container:        #4a2820;
-  --color-on-secondary-container:     #e0c0b0;
+  /* Secondary (Ardósia Suave) */
+  --color-secondary:                  #8fa0b5;
+  --color-on-secondary:               #18222e;
+  --color-secondary-container:        #2d3846;
+  --color-on-secondary-container:     #cad6e6;
 
   /* Tertiary */
   --color-tertiary:                   #a89090;
@@ -274,6 +281,20 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   ESCALA DE TEXTO ACESSÍVEL (GAIA G03 / G05)
+   Usa variável CSS sem sobrescrever font-size de :root ou html (respeita OS text-scale)
+   ═══════════════════════════════════════════════════════════════════════════ */
+[data-tamanho-fonte="normal"] {
+  --broto-font-scale: 1;
+}
+[data-tamanho-fonte="grande"] {
+  --broto-font-scale: 1.125;
+}
+[data-tamanho-fonte="extra_grande"] {
+  --broto-font-scale: 1.25;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    MODO: REDUZIR ANIMAÇÕES
    Remove ou minimiza todas as transições e animações da interface
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -297,6 +318,10 @@
   animation-duration: 0.01ms !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
+}
+
+[data-reduzir-animacoes="true"] .auth-bg-video {
+  display: none !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -323,23 +348,19 @@
   display: none !important;
 }
 
-/* Simplifica gradientes de fundo */
 [data-poucas-cores="true"] .bg-gradient-to-br,
 [data-poucas-cores="true"] .bg-gradient-to-r,
 [data-poucas-cores="true"] .bg-gradient-to-b {
   background-image: none !important;
 }
 
-/* 
-   MODO: PRETO E BRANCO
-   Remove todas as cores do sistema (escala de cinza)
-*/
+/* MODO: PRETO E BRANCO */
 [data-preto-branco="true"] body {
   filter: grayscale(100%);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   BASE STYLES
+   BASE STYLES, CONTROLES NATIVOS E TIPOGRAFIA ÚNICA (DM SANS)
    ═══════════════════════════════════════════════════════════════════════════ */
 @layer base {
   * {
@@ -348,15 +369,29 @@
     font-family: 'DM Sans', sans-serif;
   }
 
+  html,
   body {
-    @apply bg-surface text-on-surface font-dm-sans;
+    @apply bg-surface text-on-surface font-sans;
+    font-family: 'DM Sans', sans-serif;
+    accent-color: var(--color-primary);
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  optgroup,
+  code,
+  pre,
+  kbd,
+  samp {
     font-family: 'DM Sans', sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-dm-sans font-normal;
+    @apply font-sans font-normal;
     font-family: 'DM Sans', sans-serif;
-    font-weight: 400 !important;
+    font-weight: 500;
   }
 
   h1 { @apply text-headline-lg font-normal; font-weight: 400 !important; }
@@ -371,9 +406,95 @@
     font-weight: 400 !important;
   }
 
+  ::selection {
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+
   :where(a:any-link, button, input, select, textarea, [role="button"], [role="combobox"], [role="option"]):focus-visible {
     outline: 2px solid var(--color-primary) !important;
     outline-offset: 2px !important;
+  }
+
+  /* Validação acessível pós-interação (exclui sliders) */
+  :where(input:not([type="range"]), textarea, select):user-invalid {
+    border-color: var(--color-error) !important;
+  }
+
+  /* Controles nativos sem cor pink padrão do navegador */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-primary);
+    cursor: pointer;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    accent-color: var(--color-primary);
+    background: transparent;
+    cursor: pointer;
+    height: 24px;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--color-surface-variant);
+    border: 1px solid var(--color-outline-variant);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--color-primary);
+    border: 2px solid var(--color-on-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    margin-top: -7px;
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  input[type="range"]:hover::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--color-surface-variant);
+    border: 1px solid var(--color-outline-variant);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--color-primary);
+    border: 2px solid var(--color-on-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply min-h-[42px] px-4 py-2 bg-primary text-on-primary rounded-lg font-medium hover:bg-primary-container hover:text-on-primary-container transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-outline {
+    @apply min-h-[42px] px-4 py-2 bg-surface border border-outline-variant text-on-surface rounded-lg font-medium hover:bg-surface-container-high transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .input {
+    @apply min-h-[42px] px-3.5 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary transition-colors;
+  }
+}
+
+@layer utilities {
+  .btn-text-trim {
+    text-box: trim-both cap alphabetic;
   }
 }
 
@@ -421,7 +542,6 @@
   }
 }
 
-
 /* ==========================================================================
    FUNDO ANIMADO DAS TELAS DE LOGIN / CADASTRO
    Camadas: poster -> vídeo -> overlay (blur) -> conteúdo do formulário.
@@ -459,7 +579,6 @@
   backdrop-filter: blur(12px);
 }
 
-/* Poster no lugar do vídeo: reduced motion e telas menores que 768px */
 @media (prefers-reduced-motion: reduce) {
   .auth-bg-video {
     display: none;

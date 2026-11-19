@@ -2,14 +2,14 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RotateCcw, Trash2, ArrowLeft } from "lucide-react";
 import { useBlocosArquivados } from "../hooks/useBlocosArquivados";
-import { BlocoCard, Card, ConfirmModal, SkeletonLoader, GridContainer } from "../components";
+import { BlocoCard, ConfirmModal, SkeletonLoader, GridContainer, ErrorState } from "../components";
 import { useLanguage } from "../contexts/LanguageContext";
 import type { Bloco } from "../types/database";
 
 export const ArquivosBlocoPage: React.FC = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const { blocos, loading, error, restaurarBloco, deletarPermanentemente } =
+  const { blocos, loading, error, restaurarBloco, deletarPermanentemente, refetch } =
     useBlocosArquivados();
   const [blocoToDelete, setBlocoToDelete] = useState<Bloco | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -60,16 +60,17 @@ export const ArquivosBlocoPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 md:pr-14">
         <button
           onClick={() => navigate("/galeria")}
+          aria-label={t("archive.backToGallery")}
           className="p-2 hover:bg-surface-variant rounded-lg transition-colors"
           title={t("archive.backToGallery")}
         >
-          <ArrowLeft size={24} className="text-on-surface" />
+          <ArrowLeft size={24} className="text-on-surface" aria-hidden="true" />
         </button>
         <div>
-          <h1 className="text-headline-lg text-on-surface font-playfair">
+          <h1 className="text-headline-lg text-on-surface font-sans font-bold">
             {t("archive.title")}
           </h1>
           <p className="text-body-md text-on-surface-variant">
@@ -79,17 +80,13 @@ export const ArquivosBlocoPage: React.FC = () => {
       </div>
 
       {/* Error */}
-      {error && (
-        <Card>
-          <p className="text-body-md text-error">{error}</p>
-        </Card>
-      )}
+      {error && <ErrorState error={error} onRetry={refetch} />}
 
       <GridContainer>
         {/* Empty state */}
         {blocos.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-headline-sm text-on-surface mb-4 font-playfair">
+            <p className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
               {t("archive.empty")}
             </p>
             <p className="text-body-md text-on-surface-variant">

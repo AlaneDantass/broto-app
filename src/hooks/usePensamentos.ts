@@ -1,68 +1,93 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Pensamento } from "../types/database";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  dedupFetch,
+  getCachedData,
+  invalidateCachePrefix,
+  subscribeCacheKey,
+  subscribeSharedRealtime,
+} from "../utils/hookCache";
 
 export const usePensamentos = () => {
   const { user } = useAuth();
-  const [pensamentos, setPensamentos] = useState<Pensamento[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = user ? `pensamentos:${user.id}` : null;
+
+  const [pensamentos, setPensamentos] = useState<Pensamento[]>(() =>
+    cacheKey ? getCachedData<Pensamento[]>(cacheKey) ?? [] : []
+  );
+  const [loading, setLoading] = useState<boolean>(() =>
+    cacheKey ? getCachedData<Pensamento[]>(cacheKey) === undefined : false
+  );
   const [error, setError] = useState<string | null>(null);
-  const hasLoadedRef = useRef(false);
 
-  const fetchPensamentos = async () => {
-    if (!user) return;
-    try {
-      if (!hasLoadedRef.current) setLoading(true);
-      const { data, error: err } = await supabase
-        .from("pensamentos")
-        .select("*")
-        .eq("usuario_id", user.id)
-        .eq("triado", false)
-        .order("criado_em", { ascending: false });
+  const fetchPensamentos = useCallback(
+    async (force = false) => {
+      if (!user || !cacheKey) return;
+      try {
+        if (getCachedData<Pensamento[]>(cacheKey) === undefined) {
+          setLoading(true);
+        }
+        setError(null);
 
-      if (err) throw err;
-      setPensamentos(data || []);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erro ao carregar pensamentos"
-      );
-    } finally {
-      setLoading(false);
-      hasLoadedRef.current = true;
-    }
-  };
+        const data = await dedupFetch<Pensamento[]>(
+          cacheKey,
+          async () => {
+            const { data: rows, error: err } = await supabase
+              .from("pensamentos")
+              .select("*")
+              .eq("usuario_id", user.id)
+              .eq("triado", false)
+              .order("criado_em", { ascending: false });
+
+            if (err) throw err;
+            return (rows || []) as Pensamento[];
+          },
+          { force, staleTimeMs: 12_000 }
+        );
+
+        setPensamentos(data);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Erro ao carregar pensamentos"
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user, cacheKey]
+  );
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !cacheKey) {
+      setPensamentos([]);
       setLoading(false);
       return;
     }
 
+    const cached = getCachedData<Pensamento[]>(cacheKey);
+    if (cached !== undefined) {
+      setPensamentos(cached);
+      setLoading(false);
+    }
+
     fetchPensamentos();
 
-    // Subscribe to realtime updates
-    const channelId = Math.random().toString(36).substring(7);
-    const subscription = supabase
-      .channel(`pensamentos:${user.id}:${channelId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "pensamentos",
-          filter: `usuario_id=eq.${user.id}`,
-        },
-        () => {
-          fetchPensamentos();
-        }
-      )
-      .subscribe();
+    const unsubCache = subscribeCacheKey(cacheKey, () => {
+      const updated = getCachedData<Pensamento[]>(cacheKey);
+      if (updated !== undefined) setPensamentos(updated);
+    });
+
+    const unsubRealtime = subscribeSharedRealtime("pensamentos", user.id, () => {
+      void fetchPensamentos(true);
+    });
 
     return () => {
-      supabase.removeChannel(subscription);
+      unsubCache();
+      unsubRealtime();
     };
-  }, [user]);
+  }, [user, cacheKey, fetchPensamentos]);
 
   const createPensamento = async (
     pensamento: Omit<Pensamento, "id" | "usuario_id" | "criado_em">
@@ -77,8 +102,8 @@ export const usePensamentos = () => {
 
     if (err) throw err;
 
-    // Refetch imediatamente
-    await fetchPensamentos();
+    invalidateCachePrefix(`pensamentos:${user.id}`);
+    await fetchPensamentos(true);
   };
 
   const triagePensamento = async (
@@ -89,29 +114,31 @@ export const usePensamentos = () => {
       destino_id?: string | null;
     }
   ) => {
+    if (!user) throw new Error("Usuário não autenticado");
     const { error: err } = await supabase
       .from("pensamentos")
       .update(updates)
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
 
-    // Refetch imediatamente após atualizar
-    await fetchPensamentos();
+    invalidateCachePrefix(`pensamentos:${user.id}`);
+    await fetchPensamentos(true);
   };
 
   const deletePensamento = async (id: string) => {
+    if (!user) throw new Error("Usuário não autenticado");
     const { error: err } = await supabase
       .from("pensamentos")
       .delete()
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
 
-    // Refetch imediatamente após deletar
-    await fetchPensamentos();
+    invalidateCachePrefix(`pensamentos:${user.id}`);
+    await fetchPensamentos(true);
   };
 
   return {
@@ -121,5 +148,6 @@ export const usePensamentos = () => {
     createPensamento,
     triagePensamento,
     deletePensamento,
+    refetch: () => fetchPensamentos(true),
   };
 };

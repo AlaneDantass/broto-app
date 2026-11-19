@@ -71,7 +71,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({
     <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
       <div className="bg-surface rounded-xl shadow-2xl p-12 max-w-md w-full text-center">
         {/* Header */}
-        <h2 className="text-headline-md font-playfair text-on-surface mb-2">
+        <h2 className="text-headline-md font-sans font-bold text-on-surface mb-2">
           {t("focus.active")}
         </h2>
         <p className="text-body-md text-on-surface-variant mb-8">
@@ -80,7 +80,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({
 
         {/* Timer */}
         <div className="mb-8">
-          <div className="text-6xl font-playfair text-primary font-bold tabular-nums">
+          <div className="text-6xl font-sans text-primary font-bold tabular-nums">
             {formatTime(elapsedSeconds)}
           </div>
 

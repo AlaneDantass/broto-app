@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Archive } from "lucide-react";
 import { useBlocos } from "../hooks/useBlocos";
-import { BlocoCard, BlocoModal, Card, ConfirmModal, SkeletonLoader, GridContainer } from "../components";
+import { BlocoCard, BlocoModal, ConfirmModal, SkeletonLoader, GridContainer, ErrorState } from "../components";
 import { useLanguage } from "../contexts/LanguageContext";
 
 export const GaleriaPage: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const { blocos, loading, error, createBloco, updateBloco, deleteBloco } =
+  const { blocos, loading, error, createBloco, updateBloco, deleteBloco, refetch } =
     useBlocos();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBloco, setSelectedBloco] = useState<typeof blocos[0] | null>(
@@ -121,48 +121,47 @@ export const GaleriaPage: React.FC = () => {
 
   return (
     <div className="space-y-6 md:space-y-8 pb-16">
-      {/* Header */}
-      <div className="flex items-start md:items-center justify-between gap-3">
+      {/* Header (com respiro direito para o sino flutuante no desktop) */}
+      <div className="flex items-start md:items-center justify-between gap-3 md:pr-14">
         <div>
-          <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface mb-1 md:mb-2 font-playfair">
+          <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface mb-1 md:mb-2 font-sans font-bold">
             {t("gallery.title")}
           </h1>
           <p className="text-body-sm md:text-body-md text-on-surface-variant">
             {t("gallery.subtitle")}
           </p>
         </div>
-        <button
-          onClick={() => navigate("/arquivo-blocos")}
-          aria-label="Ver blocos arquivados"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 rounded-full md:rounded-lg hover:bg-surface-variant transition-colors text-on-surface-variant hover:text-on-surface"
-          title="Ver blocos arquivados"
-        >
-          <Archive size={22} aria-hidden="true" />
-        </button>
       </div>
 
       {/* Error */}
-      {error && (
-        <Card>
-          <p className="text-body-md text-error">{error}</p>
-        </Card>
-      )}
+      {error && <ErrorState error={error} onRetry={refetch} />}
 
       <GridContainer className="space-y-6">
-        {/* Create button */}
-        <div>
+        {/* Barra de ações alinhada à grade */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
+            type="button"
             onClick={() => handleOpenModal()}
-            className="px-6 py-3 bg-primary text-on-primary rounded-full font-medium hover:bg-primary-container transition-colors"
+            className="min-h-[44px] px-6 py-2.5 bg-primary text-on-primary rounded-full font-medium hover:opacity-90 transition-opacity cursor-pointer"
           >
             + {t("gallery.newBlock")}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/arquivo-blocos")}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-high transition-colors text-label-md font-medium cursor-pointer"
+            title={language === "en" ? "Archived blocks" : "Blocos arquivados"}
+          >
+            <Archive size={18} aria-hidden="true" className="text-on-surface-variant" />
+            <span>{language === "en" ? "Archived" : "Arquivados"}</span>
           </button>
         </div>
 
         {/* Grid */}
         {blocos.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-headline-sm text-on-surface mb-4 font-playfair">
+            <p className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
               {t("gallery.noBlocks") ? t("gallery.noBlocks").split(".")[0] : "Sem blocos ainda"}
             </p>
             <p className="text-body-md text-on-surface-variant mb-6">

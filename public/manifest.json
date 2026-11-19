@@ -1,11 +1,11 @@
 {
   "name": "Broto",
   "short_name": "Broto",
-  "description": "Sanctuary for your mind",
+  "description": "Santuário para sua mente",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFE8D6",
-  "theme_color": "#577e44",
+  "background_color": "#ffffff",
+  "theme_color": "#405d32",
   "icons": [
     {
       "src": "/logo-desktop.png",

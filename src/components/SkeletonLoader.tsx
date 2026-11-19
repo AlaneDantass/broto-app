@@ -11,15 +11,16 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   variant = "text",
   className = "",
 }) => {
-  const pulseClass = "animate-pulse";
+  const pulseClass = "animate-pulse bg-surface-container-high";
 
   if (variant === "text") {
     return (
-      <div className={`space-y-3 ${className}`}>
+      <div className={`space-y-3 ${className}`} role="status" aria-busy="true">
+        <span className="sr-only">Carregando...</span>
         {Array.from({ length: lines }).map((_, i) => (
           <div
             key={i}
-            className={`h-4 bg-surface-variant rounded ${pulseClass} ${
+            className={`h-4 rounded ${pulseClass} ${
               i === lines - 1 ? "w-3/4" : "w-full"
             }`}
           />
@@ -30,13 +31,18 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
 
   if (variant === "card") {
     return (
-      <div className={`bg-surface rounded-lg p-6 space-y-4 ${className}`}>
-        <div className={`h-6 bg-surface-variant rounded w-1/3 ${pulseClass}`} />
+      <div
+        className={`bg-surface rounded-xl border border-outline-variant/60 p-6 space-y-4 ${className}`}
+        role="status"
+        aria-busy="true"
+      >
+        <span className="sr-only">Carregando...</span>
+        <div className={`h-6 rounded w-1/3 ${pulseClass}`} />
         <div className="space-y-3">
           {Array.from({ length: lines }).map((_, i) => (
             <div
               key={i}
-              className={`h-4 bg-surface-variant rounded ${pulseClass} ${
+              className={`h-4 rounded ${pulseClass} ${
                 i === lines - 1 ? "w-2/3" : "w-full"
               }`}
             />
@@ -48,18 +54,17 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
 
   if (variant === "task") {
     return (
-      <div className={`bg-surface rounded-lg p-4 space-y-3 ${className}`}>
+      <div
+        className={`bg-surface rounded-xl border border-outline-variant/60 p-4 space-y-3 ${className}`}
+        role="status"
+        aria-busy="true"
+      >
+        <span className="sr-only">Carregando tarefa...</span>
         <div className="flex items-start gap-3">
-          <div
-            className={`w-5 h-5 bg-surface-variant rounded flex-shrink-0 ${pulseClass}`}
-          />
+          <div className={`w-5 h-5 rounded flex-shrink-0 ${pulseClass}`} />
           <div className="flex-1 space-y-2">
-            <div
-              className={`h-4 bg-surface-variant rounded w-3/4 ${pulseClass}`}
-            />
-            <div
-              className={`h-3 bg-surface-variant rounded w-1/2 ${pulseClass}`}
-            />
+            <div className={`h-4 rounded w-3/4 ${pulseClass}`} />
+            <div className={`h-3 rounded w-1/2 ${pulseClass}`} />
           </div>
         </div>
       </div>
@@ -68,18 +73,17 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
 
   if (variant === "block") {
     return (
-      <div className={`bg-surface rounded-lg p-4 space-y-3 ${className}`}>
+      <div
+        className={`bg-surface rounded-xl border border-outline-variant/60 p-4 space-y-3 ${className}`}
+        role="status"
+        aria-busy="true"
+      >
+        <span className="sr-only">Carregando bloco...</span>
         <div className="flex items-center gap-3">
-          <div
-            className={`w-12 h-12 bg-surface-variant rounded-lg flex-shrink-0 ${pulseClass}`}
-          />
+          <div className={`w-12 h-12 rounded-lg flex-shrink-0 ${pulseClass}`} />
           <div className="flex-1 space-y-2">
-            <div
-              className={`h-5 bg-surface-variant rounded w-2/3 ${pulseClass}`}
-            />
-            <div
-              className={`h-3 bg-surface-variant rounded w-full ${pulseClass}`}
-            />
+            <div className={`h-5 rounded w-2/3 ${pulseClass}`} />
+            <div className={`h-3 rounded w-full ${pulseClass}`} />
           </div>
         </div>
       </div>
@@ -87,11 +91,12 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   }
 
   return (
-    <div className={`space-y-2 ${className}`}>
+    <div className={`space-y-2 ${className}`} role="status" aria-busy="true">
+      <span className="sr-only">Carregando...</span>
       {Array.from({ length: lines }).map((_, i) => (
         <div
           key={i}
-          className={`h-4 bg-surface-variant rounded ${pulseClass} ${
+          className={`h-4 rounded ${pulseClass} ${
             i === lines - 1 ? "w-1/2" : "w-full"
           }`}
         />

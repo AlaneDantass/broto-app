@@ -19,10 +19,10 @@ export const PASTEL_PALETTE: PastelStyle[] = [
   { swatch: "#A8D1E7", bg: "#E1F0F7", border: "#8FC2DF", text: "#1E455C" }, // Azul Céu Pastel
   { swatch: "#CBB8F5", bg: "#EFE9FC", border: "#B79EEB", text: "#3E2A6B" }, // Lavanda Pastel
   { swatch: "#F7C5A8", bg: "#FCECE2", border: "#EEB08C", text: "#633216" }, // Pêssego Pastel
-  { swatch: "#F6BECB", bg: "#FCE8ED", border: "#ECA1B3", text: "#642334" }, // Rosa Pastel
+  { swatch: "#D4A373", bg: "#FAEDCD", border: "#CCA071", text: "#5C3D1E" }, // Areia Dourada Pastel
   { swatch: "#F6DF9D", bg: "#FDF6DF", border: "#EBD080", text: "#5C450A" }, // Amarelo Manteiga Pastel
   { swatch: "#A9DFDA", bg: "#E2F5F3", border: "#8ECFC9", text: "#1C4B47" }, // Menta Pastel
-  { swatch: "#E2BEEA", bg: "#F5E9F8", border: "#D4A3DF", text: "#51235C" }, // Lilás Pastel
+  { swatch: "#89A894", bg: "#E4EFE7", border: "#6E927B", text: "#22402C" }, // Musgo Suave Pastel
   { swatch: "#F2B8B0", bg: "#FCE7E4", border: "#E69F95", text: "#61241B" }, // Coral Pastel
   { swatch: "#BACCE6", bg: "#E8EFF8", border: "#9FB7DA", text: "#253957" }, // Azul Sereno Pastel
 ];
@@ -35,13 +35,17 @@ const LEGACY_TO_PASTEL: Record<string, PastelStyle> = {
   "#2A9D8F": PASTEL_PALETTE[6], // Menta Pastel
   "#457B9D": PASTEL_PALETTE[1], // Azul Céu Pastel
   "#8338EC": PASTEL_PALETTE[2], // Lavanda Pastel
-  "#F15BB5": PASTEL_PALETTE[4], // Rosa Pastel
+  "#F15BB5": PASTEL_PALETTE[4], // Areia Dourada Pastel (substitui rosa legado)
+  "#F6BECB": PASTEL_PALETTE[4], // Areia Dourada Pastel (substitui rosa legado)
+  "#E2BEEA": PASTEL_PALETTE[2], // Lavanda Pastel (substitui lilás legado)
+  "#D8ABDC": PASTEL_PALETTE[0], // Verde Pastel (substitui padrão legado)
   "#F4A261": PASTEL_PALETTE[3], // Pêssego Pastel
   "#E9C46A": PASTEL_PALETTE[5], // Amarelo Manteiga Pastel
   "#264653": PASTEL_PALETTE[0], // Verde Pastel
   "#1D3557": PASTEL_PALETTE[9], // Azul Sereno Pastel
   "#D90429": PASTEL_PALETTE[8], // Coral Pastel
   "#6B705C": PASTEL_PALETTE[0], // Verde Pastel
+  "#577E44": PASTEL_PALETTE[0], // Verde Pastel
 };
 
 const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {

@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { Code, Info, Plus, Minus } from "lucide-react";
+import { Plus, Minus } from "lucide-react";
 import type { Task } from "../types/database";
 import { Modal } from "./Modal";
 import { CustomSelect } from "./CustomSelect";
 import { useLanguage } from "../contexts/LanguageContext";
 import { TextareaComImagens } from "./TextareaComImagens";
 import { extractImagesFromText, buildTextWithImages } from "../utils/imagePaste";
+import { useBlocos } from "../hooks/useBlocos";
+import { ChecklistItems } from "./ChecklistItems";
 
 interface TaskModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (task: Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">) => Promise<void>;
   initialTask?: Partial<Task>;
-  blocoId: string;
+  blocoId?: string | null;
   loading?: boolean;
   /** Modo "tarefa já feita": salva como concluída e oculta campos de planejamento. */
   completedMode?: boolean;
@@ -28,35 +30,49 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   completedMode = false,
 }) => {
   const { t, language } = useLanguage();
+  const { blocos } = useBlocos();
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [descricaoImagens, setDescricaoImagens] = useState<string[]>([]);
-  const [isProgramming, setIsProgramming] = useState(false);
+  const [selectedBlocoId, setSelectedBlocoId] = useState<string>("");
   const [tempoEstimado, setTempoEstimado] = useState("");
   const [prioridade, setPrioridade] = useState<"urgente" | "bloqueadora" | "importante" | null>(null);
   const [pomodorosEstimados, setPomodorosEstimados] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!isOpen) return;
+
     if (initialTask) {
       setTitulo(initialTask.titulo || "");
       const { cleanText, images } = extractImagesFromText(initialTask.descricao);
       setDescricao(cleanText);
       setDescricaoImagens(images);
-      setIsProgramming(initialTask.is_programming || false);
+      const isLoose =
+        initialTask.contexto === "sem_bloco" ||
+        !initialTask.bloco_id ||
+        initialTask.bloco_id === "temp-id" ||
+        initialTask.bloco_id === "__sem_bloco__";
+      setSelectedBlocoId(isLoose ? "" : initialTask.bloco_id || "");
       setTempoEstimado(initialTask.tempo_estimado_minutos?.toString() || "");
       setPrioridade(initialTask.prioridade || null);
       setPomodorosEstimados(initialTask.pomodoros_estimados || null);
+      setError("");
     } else {
       resetForm();
+      const defaultBloco =
+        blocoId && blocoId !== "temp-id" && blocoId !== "__sem_bloco__"
+          ? blocoId
+          : "";
+      setSelectedBlocoId(defaultBloco);
     }
-  }, [initialTask, isOpen]);
+  }, [initialTask, blocoId, isOpen]);
 
   const resetForm = () => {
     setTitulo("");
     setDescricao("");
     setDescricaoImagens([]);
-    setIsProgramming(false);
+    setSelectedBlocoId("");
     setTempoEstimado("");
     setPrioridade(null);
     setPomodorosEstimados(null);
@@ -73,11 +89,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     }
 
     try {
+      const resolvedBlocoId = selectedBlocoId || null;
       await onSubmit({
-        bloco_id: blocoId,
+        bloco_id: resolvedBlocoId,
+        contexto: resolvedBlocoId ? undefined : "sem_bloco",
         titulo: titulo.trim(),
         descricao: buildTextWithImages(descricao, descricaoImagens),
-        is_programming: isProgramming,
+        is_programming: false,
         tempo_estimado_minutos: tempoEstimado ? parseInt(tempoEstimado) : undefined,
         prioridade: prioridade,
         pomodoros_estimados: pomodorosEstimados,
@@ -86,7 +104,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         foco_atual: initialTask?.foco_atual || false,
         ordem: initialTask?.ordem || 0,
         pomodoros_concluidos: initialTask?.pomodoros_concluidos || 0,
-      } as any);
+      } as Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">);
       resetForm();
       onClose();
     } catch (err) {
@@ -97,7 +115,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="w-full max-w-md">
-        <h2 className="text-headline-md font-playfair text-on-surface mb-6">
+        <h2 className="text-headline-md font-sans font-bold text-on-surface mb-6">
           {initialTask?.id ? t("task.edit") : completedMode ? t("task.registerDone") : t("task.create")}
         </h2>
 
@@ -115,6 +133,26 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               required
               className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
               placeholder={language === "en" ? "E.g. Write chapter 3" : "Ex: Escrever capítulo 3"}
+            />
+          </div>
+
+          {/* Bloco (Opcional — Feature 12) */}
+          <div>
+            <label htmlFor="task-bloco" className="block text-label-md text-on-surface-variant mb-2">
+              {t("task.block")}
+            </label>
+            <CustomSelect
+              id="task-bloco"
+              value={selectedBlocoId}
+              onChange={(val) => setSelectedBlocoId(val)}
+              placeholder={t("task.noBlock")}
+              options={[
+                { value: "", label: t("task.noBlock") },
+                ...blocos.map((b) => ({
+                  value: b.id,
+                  label: b.nome,
+                })),
+              ]}
             />
           </div>
 
@@ -136,104 +174,79 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
           {/* Tempo estimado */}
           {!completedMode && (
-          <div>
-            <label htmlFor="task-tempo-estimado" className="block text-label-md text-on-surface-variant mb-2">
-              {t("task.estimatedTime")}
-            </label>
-            <input
-              id="task-tempo-estimado"
-              type="number"
-              value={tempoEstimado}
-              onChange={(e) => setTempoEstimado(e.target.value)}
-              className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
-              placeholder="30"
-              min="1"
-            />
-          </div>
-
+            <div>
+              <label htmlFor="task-tempo-estimado" className="block text-label-md text-on-surface-variant mb-2">
+                {t("task.estimatedTime")}
+              </label>
+              <input
+                id="task-tempo-estimado"
+                type="number"
+                value={tempoEstimado}
+                onChange={(e) => setTempoEstimado(e.target.value)}
+                className="w-full min-h-[42px] px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder-on-surface-variant focus:border-primary transition-colors"
+                placeholder="30"
+                min="1"
+              />
+            </div>
           )}
 
           {/* Prioridade */}
           {!completedMode && (
-          <div>
-            <label htmlFor="task-prioridade" className="block text-label-md text-on-surface-variant mb-2">
-              {language === "en" ? "Priority" : "Prioridade"}
-            </label>
-            <CustomSelect
-              id="task-prioridade"
-              value={prioridade || ""}
-              onChange={(val) => setPrioridade(val ? (val as any) : null)}
-              placeholder={language === "en" ? "No priority" : "Sem prioridade"}
-              options={[
-                { value: "", label: language === "en" ? "No priority" : "Sem prioridade" },
-                { value: "urgente", label: language === "en" ? "Urgent" : "Urgente" },
-                { value: "bloqueadora", label: language === "en" ? "Blocking" : "Bloqueadora" },
-                { value: "importante", label: language === "en" ? "Important" : "Importante" },
-              ]}
-            />
-          </div>
-
+            <div>
+              <label htmlFor="task-prioridade" className="block text-label-md text-on-surface-variant mb-2">
+                {language === "en" ? "Priority" : "Prioridade"}
+              </label>
+              <CustomSelect
+                id="task-prioridade"
+                value={prioridade || ""}
+                onChange={(val) =>
+                  setPrioridade(val ? (val as "urgente" | "bloqueadora" | "importante") : null)
+                }
+                placeholder={language === "en" ? "No priority" : "Sem prioridade"}
+                options={[
+                  { value: "", label: language === "en" ? "No priority" : "Sem prioridade" },
+                  { value: "urgente", label: language === "en" ? "Urgent" : "Urgente" },
+                  { value: "bloqueadora", label: language === "en" ? "Blocking" : "Bloqueadora" },
+                  { value: "importante", label: language === "en" ? "Important" : "Importante" },
+                ]}
+              />
+            </div>
           )}
 
           {/* Pomodoros estimados */}
           {!completedMode && (
-          <div>
-            <label className="block text-label-md text-on-surface-variant mb-2">
-              🍅 {language === "en" ? "Estimated Pomodoros" : "Pomodoros Estimados"}
-            </label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label={language === "en" ? "Decrease pomodoros" : "Diminuir pomodoros"}
-                onClick={() => setPomodorosEstimados(pomodorosEstimados ? Math.max(0, pomodorosEstimados - 1) : null)}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-surface-container-high rounded-lg border border-outline-variant transition-colors"
-              >
-                <Minus size={18} aria-hidden="true" className="text-on-surface-variant" />
-              </button>
-              <span className="px-3 py-2 min-h-[40px] flex items-center justify-center bg-surface-container-low rounded-lg border border-outline-variant text-on-surface text-center min-w-12 tabular-nums">
-                {pomodorosEstimados || "—"}
-              </span>
-              <button
-                type="button"
-                aria-label={language === "en" ? "Increase pomodoros" : "Aumentar pomodoros"}
-                onClick={() => setPomodorosEstimados((pomodorosEstimados || 0) + 1)}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-surface-container-high rounded-lg border border-outline-variant transition-colors"
-              >
-                <Plus size={18} aria-hidden="true" className="text-on-surface-variant" />
-              </button>
-              <span className="text-label-sm text-on-surface-variant ml-2">
-                {language === "en" ? "sessions" : "sessões"}
-              </span>
-            </div>
-          </div>
-
-          )}
-
-          {/* Programming flag */}
-          <div className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              id="is-programming"
-              checked={isProgramming}
-              onChange={(e) => setIsProgramming(e.target.checked)}
-              className="w-5 h-5 cursor-pointer accent-primary rounded"
-            />
-            <label
-              htmlFor="is-programming"
-              className="text-body-md text-on-surface cursor-pointer flex items-center gap-2"
-            >
-              <Code size={18} aria-hidden="true" className="text-primary flex-shrink-0" />
-              {t("task.isProgramming")}
-            </label>
-          </div>
-
-          {/* Checklist Info */}
-          {initialTask?.id && (
-            <div className="p-3 bg-primary-container border border-primary rounded-lg flex items-start gap-2">
-              <Info size={16} aria-hidden="true" className="text-on-primary-container mt-0.5 flex-shrink-0" />
-              <p className="text-body-sm text-on-primary-container">
-                {t("task.tip")}
-              </p>
+            <div>
+              <label className="block text-label-md text-on-surface-variant mb-2">
+                🍅 {language === "en" ? "Estimated Pomodoros" : "Pomodoros Estimados"}
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={language === "en" ? "Decrease pomodoros" : "Diminuir pomodoros"}
+                  onClick={() =>
+                    setPomodorosEstimados(
+                      pomodorosEstimados ? Math.max(0, pomodorosEstimados - 1) : null
+                    )
+                  }
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-surface-container-high rounded-lg border border-outline-variant transition-colors"
+                >
+                  <Minus size={18} aria-hidden="true" className="text-on-surface-variant" />
+                </button>
+                <span className="px-3 py-2 min-h-[40px] flex items-center justify-center bg-surface-container-low rounded-lg border border-outline-variant text-on-surface text-center min-w-12 tabular-nums">
+                  {pomodorosEstimados || "—"}
+                </span>
+                <button
+                  type="button"
+                  aria-label={language === "en" ? "Increase pomodoros" : "Aumentar pomodoros"}
+                  onClick={() => setPomodorosEstimados((pomodorosEstimados || 0) + 1)}
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-surface-container-high rounded-lg border border-outline-variant transition-colors"
+                >
+                  <Plus size={18} aria-hidden="true" className="text-on-surface-variant" />
+                </button>
+                <span className="text-label-sm text-on-surface-variant ml-2">
+                  {language === "en" ? "sessions" : "sessões"}
+                </span>
+              </div>
             </div>
           )}
 
@@ -262,6 +275,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </button>
           </div>
         </form>
+
+        {/* Subtarefas (Feature 11) editáveis dentro do modal ao editar */}
+        {initialTask?.id && !completedMode && (
+          <div className="mt-6 pt-5 border-t border-outline-variant">
+            <ChecklistItems taskId={initialTask.id} showAddForm={true} />
+          </div>
+        )}
       </div>
     </Modal>
   );

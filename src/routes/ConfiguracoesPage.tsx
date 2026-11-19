@@ -1,17 +1,21 @@
 import React, { useState } from "react";
 import { useConfiguracoes } from "../hooks/useConfiguracoes";
 import { useGoogleAgenda } from "../hooks/useGoogleAgenda";
-import { Card, SkeletonLoader, CustomSelect } from "../components";
+import { Card, SkeletonLoader, CustomSelect, ErrorState } from "../components";
 import { SettingsSection } from "../components/SettingsSection";
-import { Clock, Brain, Sliders, Zap, Target, Hash, Puzzle, BookOpen, RefreshCw, Info, Globe, Calendar, CheckCircle2, Loader2, Unlink, Ear, Volume2, Bell, Palette, Minimize2 } from "lucide-react";
+import { Clock, Brain, Sliders, Zap, Target, Hash, Puzzle, BookOpen, RefreshCw, Info, Globe, Calendar, CheckCircle2, Loader2, Unlink, Ear, Volume2, Bell, Palette, Minimize2, Type } from "lucide-react";
 import { useLanguage, type Language } from "../contexts/LanguageContext";
 import { PomodoroBackgroundSettings } from "../components/PomodoroBackgroundSettings";
 
 export const ConfiguracoesPage: React.FC = () => {
-  const { config, loading, error, updateConfig } = useConfiguracoes();
+  const { config, loading, error, updateConfig, refetch } = useConfiguracoes();
   const { integrado, emailGoogle, conectadoEm, carregando: googleCarregando, conectando, desconectando, conectar, desconectar } = useGoogleAgenda();
   const [isSaving, setIsSaving] = useState(false);
   const [localValues, setLocalValues] = useState<Record<string, any>>({});
+  const [fontScale, setFontScale] = useState<"normal" | "grande" | "extra_grande">(() => {
+    const saved = localStorage.getItem("broto_tamanho_fonte");
+    return saved === "grande" || saved === "extra_grande" ? saved : "normal";
+  });
   const [showDesconectarConfirm, setShowDesconectarConfirm] = useState(false);
 
   const handleUpdate = async (key: string, value: any) => {
@@ -43,17 +47,21 @@ export const ConfiguracoesPage: React.FC = () => {
 
   const { language, setLanguage, t } = useLanguage();
 
-  if (loading) {
+  if (loading && !config) {
     return (
       <div className="space-y-8 pb-16">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="space-y-3">
-            <div className="h-6 bg-surface-variant rounded w-32 animate-pulse" />
+            <div className="h-6 bg-surface-container-high rounded w-32 animate-pulse" />
             <SkeletonLoader variant="card" lines={3} />
           </div>
         ))}
       </div>
     );
+  }
+
+  if (error && !config) {
+    return <ErrorState error={error} onRetry={refetch} />;
   }
 
   if (!config) {
@@ -67,8 +75,8 @@ export const ConfiguracoesPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* Header */}
-      <div>
-        <h1 className="text-headline-lg text-on-surface mb-2 font-playfair">
+      <div className="md:pr-14">
+        <h1 className="text-headline-lg text-on-surface mb-2 font-sans font-bold">
           {t("settings.title")}
         </h1>
         <p className="text-body-md text-on-surface-variant">
@@ -132,7 +140,7 @@ export const ConfiguracoesPage: React.FC = () => {
             }
             onMouseUp={(e) => handleSliderEnd("limiar_hiperfoco_percentual", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("limiar_hiperfoco_percentual", parseInt((e.target as HTMLInputElement).value))}
-            className="w-full"
+            className="w-full accent-primary cursor-pointer"
           />
           <p className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.limiarDesc")}
@@ -211,7 +219,7 @@ export const ConfiguracoesPage: React.FC = () => {
             checked={config.estimativa_ia_ativa}
             onChange={(e) => handleUpdate("estimativa_ia_ativa", e.target.checked)}
             disabled={isSaving}
-            className="w-5 h-5"
+            className="w-5 h-5 accent-primary cursor-pointer rounded"
           />
           <span className="text-body-md text-on-surface">
             {t("settings.iaCheckbox")}
@@ -238,7 +246,7 @@ export const ConfiguracoesPage: React.FC = () => {
             checked={config.campo_energia_estimada_visivel}
             onChange={(e) => handleUpdate("campo_energia_estimada_visivel", e.target.checked)}
             disabled={isSaving}
-            className="w-5 h-5"
+            className="w-5 h-5 accent-primary cursor-pointer rounded"
           />
           <span className="flex items-center gap-2 text-body-md text-on-surface">
             <Zap size={18} className="text-primary flex-shrink-0" />
@@ -252,7 +260,7 @@ export const ConfiguracoesPage: React.FC = () => {
             checked={config.campo_contexto_visivel}
             onChange={(e) => handleUpdate("campo_contexto_visivel", e.target.checked)}
             disabled={isSaving}
-            className="w-5 h-5"
+            className="w-5 h-5 accent-primary cursor-pointer rounded"
           />
           <span className="flex items-center gap-2 text-body-md text-on-surface">
             <Target size={18} className="text-primary flex-shrink-0" />
@@ -266,7 +274,7 @@ export const ConfiguracoesPage: React.FC = () => {
             checked={config.campo_prioridade_numerica_visivel}
             onChange={(e) => handleUpdate("campo_prioridade_numerica_visivel", e.target.checked)}
             disabled={isSaving}
-            className="w-5 h-5"
+            className="w-5 h-5 accent-primary cursor-pointer rounded"
           />
           <span className="flex items-center gap-2 text-body-md text-on-surface">
             <Hash size={18} className="text-primary flex-shrink-0" />
@@ -303,7 +311,7 @@ export const ConfiguracoesPage: React.FC = () => {
             onChange={(e) => handleSliderChange("duracao_pomodoro_minutos", parseInt(e.target.value))}
             onMouseUp={(e) => handleSliderEnd("duracao_pomodoro_minutos", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("duracao_pomodoro_minutos", parseInt((e.target as HTMLInputElement).value))}
-            className="w-full"
+            className="w-full accent-primary cursor-pointer"
           />
           <p className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.pomoDurationDesc") || "Tempo padrão de cada sessão de trabalho focado"}
@@ -325,7 +333,7 @@ export const ConfiguracoesPage: React.FC = () => {
             onMouseUp={(e) => handleSliderEnd("duracao_pausa_curta_minutos", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("duracao_pausa_curta_minutos", parseInt((e.target as HTMLInputElement).value))}
             disabled={isSaving}
-            className="w-full"
+            className="w-full accent-primary cursor-pointer"
           />
           <p className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.pomoShortBreakDesc") || "Tempo de descanso após cada Pomodoro"}
@@ -347,7 +355,7 @@ export const ConfiguracoesPage: React.FC = () => {
             onMouseUp={(e) => handleSliderEnd("duracao_pausa_longa_minutos", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("duracao_pausa_longa_minutos", parseInt((e.target as HTMLInputElement).value))}
             disabled={isSaving}
-            className="w-full"
+            className="w-full accent-primary cursor-pointer"
           />
           <p className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.pomoLongBreakDesc") || "Tempo de descanso prolongado após várias sessões"}
@@ -369,7 +377,7 @@ export const ConfiguracoesPage: React.FC = () => {
             onMouseUp={(e) => handleSliderEnd("pomodoros_ate_pausa_longa", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("pomodoros_ate_pausa_longa", parseInt((e.target as HTMLInputElement).value))}
             disabled={isSaving}
-            className="w-full"
+            className="w-full accent-primary cursor-pointer"
           />
           <p className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.pomoUntilLongBreakDesc") || "Quantas sessões completar antes de uma pausa longa"}
@@ -380,10 +388,10 @@ export const ConfiguracoesPage: React.FC = () => {
         <label className="flex items-center gap-3 cursor-pointer mt-4">
           <input
             type="checkbox"
-            checked={config.inicio_automatico_pausa_ativo ?? false}
+            checked={config.inicio_automatico_pausa_ativo ?? true}
             onChange={(e) => handleUpdate("inicio_automatico_pausa_ativo", e.target.checked)}
             disabled={isSaving}
-            className="w-5 h-5"
+            className="w-5 h-5 accent-primary cursor-pointer rounded"
           />
           <span className="text-body-md text-on-surface">
             Iniciar pausa automaticamente ao fim do pomodoro
@@ -464,9 +472,9 @@ export const ConfiguracoesPage: React.FC = () => {
                     handleUpdate("tema", tema.value);
                   }}
                   disabled={isSaving}
-                  className={`flex items-start gap-2 p-3 rounded-xl border text-left transition-all ${
+                  className={`flex items-start gap-2 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-primary bg-primary border border-primary-container"
+                      ? "border-primary bg-primary-container text-on-primary-container"
                       : "border-outline-variant bg-surface hover:bg-surface-variant-high"
                   }`}
                 >
@@ -477,10 +485,56 @@ export const ConfiguracoesPage: React.FC = () => {
                     }`}>
                       {tema.label}
                     </p>
-                    <p className="text-label-sm text-on-surface-variant mt-0.5 leading-tight">
+                    <p className={`text-label-sm mt-0.5 leading-tight ${
+                      isSelected ? "text-on-primary-container/80" : "text-on-surface-variant"
+                    }`}>
                       {tema.desc}
                     </p>
                   </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="h-px bg-outline-variant" />
+
+        {/* Tamanho do Texto (GAIA G15/G28) */}
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <Type size={16} className="text-primary" aria-hidden="true" />
+            <span className="text-label-md text-on-surface">{t("settings.fontSize")}</span>
+          </div>
+          <p className="text-body-sm text-on-surface-variant mb-3">
+            {t("settings.fontSizeDesc")}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { value: "normal", label: t("settings.fontSizeNormal") },
+                { value: "grande", label: t("settings.fontSizeLarge") },
+                { value: "extra_grande", label: t("settings.fontSizeExtraLarge") },
+              ] as const
+            ).map((opt) => {
+              const selected = fontScale === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setFontScale(opt.value);
+                    document.documentElement.setAttribute("data-tamanho-fonte", opt.value);
+                    localStorage.setItem("broto_tamanho_fonte", opt.value);
+                  }}
+                  aria-pressed={selected}
+                  className={`min-h-[42px] px-3 py-2 rounded-xl border text-label-md font-medium transition-colors cursor-pointer ${
+                    selected
+                      ? "border-primary bg-primary-container text-on-primary-container"
+                      : "border-outline-variant bg-surface text-on-surface hover:bg-surface-container-high"
+                  }`}
+                >
+                  {opt.label}
                 </button>
               );
             })}
@@ -676,12 +730,12 @@ export const ConfiguracoesPage: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-start gap-3 p-3 bg-surface-variant rounded-xl border border-outline-variant">
               {/* Ícone do Google Calendar */}
-              <div className="w-10 h-10 rounded-full bg-primary border border-primary/10 flex items-center justify-center flex-shrink-0">
-                <Calendar size={20} className="text-primary" />
+              <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary-container border border-primary/20 flex items-center justify-center flex-shrink-0">
+                <Calendar size={20} aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 size={15} className="text-green-500 flex-shrink-0" />
+                  <CheckCircle2 size={15} className="text-primary flex-shrink-0" aria-hidden="true" />
                   <span className="text-label-md text-on-surface font-semibold truncate">
                     {emailGoogle || "Conta Google conectada"}
                   </span>
