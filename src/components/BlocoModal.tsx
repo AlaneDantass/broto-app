@@ -29,7 +29,7 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
   const [descricao, setDescricao] = useState("");
   const [descricaoImagens, setDescricaoImagens] = useState<string[]>([]);
   const [categoria, setCategoria] = useState<string>("Learning");
-  const [barColor, setBarColor] = useState<string>("#D8ABDC");
+  const [barColor, setBarColor] = useState<string>("#669646");
   const [metaLabel, setMetaLabel] = useState("");
   const [metaTotal, setMetaTotal] = useState("");
   const [error, setError] = useState("");
@@ -41,7 +41,7 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
       setDescricao(cleanText);
       setDescricaoImagens(images);
       setCategoria(initialBloco.categoria || "Learning");
-      setBarColor((initialBloco.icone as string) || "#D8ABDC");
+      setBarColor((initialBloco.icone as string) || "#669646");
       setMetaLabel(initialBloco.meta_label || "");
       setMetaTotal(initialBloco.meta_total?.toString() || "");
     } else {
@@ -54,7 +54,7 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
     setDescricao("");
     setDescricaoImagens([]);
     setCategoria("Learning");
-    setBarColor("#D8ABDC");
+    setBarColor("#669646");
     setMetaLabel("");
     setMetaTotal("");
     setError("");
@@ -91,7 +91,7 @@ export const BlocoModal: React.FC<BlocoModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="w-full max-w-md">
-        <h2 className="text-headline-md font-playfair text-on-surface mb-6">
+        <h2 className="text-headline-md font-sans font-bold text-on-surface mb-6">
           {initialBloco?.id ? t("block.editTitle") : t("block.createTitle")}
         </h2>
 

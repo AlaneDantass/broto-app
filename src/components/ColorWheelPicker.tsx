@@ -8,7 +8,7 @@ interface ColorWheelPickerProps {
   label?: string;
 }
 
-const DEFAULT_COLOR = "#D8ABDC"; // Lilás pastel
+const DEFAULT_COLOR = "#669646"; // Verde Broto
 const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 
 const normalizeFullHex = (raw: string): string => {
@@ -179,12 +179,12 @@ export const ColorWheelPicker: React.FC<ColorWheelPickerProps> = ({
                 value={hexDraft}
                 onChange={handleHexTextChange}
                 onBlur={handleHexTextBlur}
-                placeholder="#D8ABDC"
+                placeholder="#669646"
                 aria-invalid={hexError}
-                autocorrect="off"
-                autocapitalize="off"
+                autoCorrect="off"
+                autoCapitalize="off"
                 spellCheck={false}
-                className={`w-full min-h-[42px] px-3 py-2 bg-surface-container border rounded-lg text-on-surface text-label-sm font-mono transition-colors ${
+                className={`w-full min-h-[42px] px-3 py-2 bg-surface-container border rounded-lg text-on-surface text-label-sm font-sans tabular-nums transition-colors ${
                   hexError
                     ? "border-error focus:border-error"
                     : "border-outline-variant focus:border-primary"
@@ -193,7 +193,7 @@ export const ColorWheelPicker: React.FC<ColorWheelPickerProps> = ({
               />
               {hexError && (
                 <p role="alert" className="mt-1 text-xs text-error">
-                  Use o formato hexadecimal válido (ex: #D8ABDC).
+                  Use o formato hexadecimal válido (ex: #669646).
                 </p>
               )}
             </div>

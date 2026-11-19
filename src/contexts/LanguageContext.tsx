@@ -14,7 +14,7 @@ const translations: Record<Language, Record<string, string>> = {
   pt: {
     // Sidebar
     "sidebar.home": "Início",
-    "sidebar.inbox": "Inbox",
+    "sidebar.inbox": "Triagem",
     "sidebar.gallery": "Galeria",
     "sidebar.deviations": "Desvios",
     "sidebar.calendar": "Calendário",
@@ -294,6 +294,10 @@ const translations: Record<Language, Record<string, string>> = {
     "task.verChecklist": "Ver checklist",
     "task.ocultarChecklist": "Ocultar checklist",
     "task.titleRequired": "Título da tarefa é obrigatório",
+    "task.block": "Bloco",
+    "task.noBlock": "Sem bloco (tarefa avulsa)",
+    "task.editItem": "Editar item",
+    "task.saveItem": "Salvar item",
 
     // Componentes: CaptureDesvioModal
     "deviation.captured": "Desvio Capturado",
@@ -409,6 +413,27 @@ const translations: Record<Language, Record<string, string>> = {
     "notifications.empty": "Nenhuma notificação nova.",
     "notifications.markRead": "Marcar como lida",
     "notifications.clearAll": "Limpar notificações",
+
+    "settings.fontSize": "Tamanho do texto",
+    "settings.fontSizeDesc": "Ajuste a escala de leitura em todo o aplicativo",
+    "settings.fontSizeNormal": "Padrão",
+    "settings.fontSizeLarge": "Grande",
+    "settings.fontSizeExtraLarge": "Extra Grande",
+
+    "notFound.code": "Erro 404",
+    "notFound.title": "Página não encontrada",
+    "notFound.description": "O endereço que você acessou não existe ou foi movido.",
+    "notFound.backHome": "Voltar para o início",
+
+    "errors.tryAgain": "Tentar novamente",
+    "errors.offlineTitle": "Você está sem conexão com a internet",
+    "errors.offlineSubtitle": "Alguns dados podem não carregar ou sincronizar até a conexão voltar.",
+    "errors.unexpectedTitle": "Algo inesperado aconteceu",
+    "errors.unexpectedDesc": "Encontramos um erro nesta tela. Você pode tentar recarregar sem perder o restante do app.",
+    "errors.reloadScreen": "Recarregar tela",
+
+    "common.zoomImage": "Ampliar imagem",
+    "common.closeImage": "Fechar visualização da imagem",
   },
   en: {
     // Sidebar
@@ -693,6 +718,10 @@ const translations: Record<Language, Record<string, string>> = {
     "task.verChecklist": "View checklist",
     "task.ocultarChecklist": "Hide checklist",
     "task.titleRequired": "Task title is required",
+    "task.block": "Block",
+    "task.noBlock": "No block (loose task)",
+    "task.editItem": "Edit item",
+    "task.saveItem": "Save item",
 
     // Componentes: CaptureDesvioModal
     "deviation.captured": "Deviation Captured",
@@ -808,6 +837,27 @@ const translations: Record<Language, Record<string, string>> = {
     "notifications.empty": "No new notifications.",
     "notifications.markRead": "Mark as read",
     "notifications.clearAll": "Clear notifications",
+
+    "settings.fontSize": "Text size",
+    "settings.fontSizeDesc": "Adjust the reading text scale across the entire app",
+    "settings.fontSizeNormal": "Default",
+    "settings.fontSizeLarge": "Large",
+    "settings.fontSizeExtraLarge": "Extra Large",
+
+    "notFound.code": "Error 404",
+    "notFound.title": "Page not found",
+    "notFound.description": "The page you tried to open does not exist or may have moved.",
+    "notFound.backHome": "Back to Home",
+
+    "errors.tryAgain": "Try again",
+    "errors.offlineTitle": "You are currently offline",
+    "errors.offlineSubtitle": "Some data may not load or sync until your connection returns.",
+    "errors.unexpectedTitle": "Something unexpected happened",
+    "errors.unexpectedDesc": "We hit an error on this screen. You can reload it without losing your progress.",
+    "errors.reloadScreen": "Reload screen",
+
+    "common.zoomImage": "Enlarge image",
+    "common.closeImage": "Close enlarged image",
   }
 };
 

@@ -50,7 +50,7 @@ export const CaptureDesvioModal: React.FC<CaptureDesvioModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="w-full max-w-md">
-        <h2 className="text-headline-md font-playfair text-on-surface mb-2">
+        <h2 className="text-headline-md font-sans font-bold text-on-surface mb-2">
           <span className="flex items-center gap-2">
             <BrainCircuit size={24} className="text-primary" />
             {t("deviation.captured")}

@@ -53,7 +53,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title }
         />
         {title && (
           <div className="mb-4 pr-10">
-            <h2 id={titleId} className="text-headline-sm sm:text-headline-md font-playfair text-on-surface">
+            <h2 id={titleId} className="text-headline-sm sm:text-headline-md font-sans font-bold text-on-surface">
               {title}
             </h2>
           </div>

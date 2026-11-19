@@ -21,7 +21,10 @@ export const EventCountdownSection: React.FC = () => {
     const saved = localStorage.getItem("broto_calendar_presets");
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved) as ColorPreset[];
+        return parsed.map((p) =>
+          p.color.toUpperCase() === "#F15BB5" ? { ...p, color: "#577E44" } : p
+        );
       } catch (e) {}
     }
     return [
@@ -29,7 +32,7 @@ export const EventCountdownSection: React.FC = () => {
       { id: "2", color: "#2A9D8F", label: t("calendar.presetJobs") || "Trabalhos" },
       { id: "3", color: "#457B9D", label: t("calendar.presetStudies") || "Estudos" },
       { id: "4", color: "#8338EC", label: t("calendar.presetLeisure") || "Lazer" },
-      { id: "5", color: "#F15BB5", label: t("calendar.presetPersonal") || "Pessoal" },
+      { id: "5", color: "#577E44", label: t("calendar.presetPersonal") || "Pessoal" },
     ];
   };
 
@@ -106,7 +109,7 @@ export const EventCountdownSection: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <Clock size={20} className="text-primary" />
-            <h2 className="text-headline-sm text-on-surface font-playfair">
+            <h2 className="text-headline-sm text-on-surface font-sans font-bold">
               Próximos Eventos & Prazos
             </h2>
           </div>

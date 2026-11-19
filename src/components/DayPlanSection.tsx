@@ -146,7 +146,7 @@ export const DayPlanSection: React.FC<DayPlanSectionProps> = ({
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-outline-variant pb-2">
-          <h2 className="text-headline-sm text-on-surface font-playfair">
+          <h2 className="text-headline-sm text-on-surface font-sans font-bold">
             {t("dashboard.dayPlan")}
           </h2>
           <button

@@ -1,109 +1,145 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { BlocoDoDia } from "../types/database";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  dedupFetch,
+  getCachedData,
+  invalidateCachePrefix,
+  setCachedData,
+  subscribeCacheKey,
+  subscribeSharedRealtime,
+} from "../utils/hookCache";
+
+const getToday = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
 
 export const useBlocosDoDia = () => {
   const { user } = useAuth();
-  const [blocosDoDia, setBlocosDoDia] = useState<BlocoDoDia[]>([]);
-  const [loading, setLoading] = useState(true);
+  const today = getToday();
+  const cacheKey = user ? `blocosDoDia:${user.id}:${today}` : null;
+
+  const [blocosDoDia, setBlocosDoDia] = useState<BlocoDoDia[]>(() =>
+    cacheKey ? getCachedData<BlocoDoDia[]>(cacheKey) ?? [] : []
+  );
+  const [loading, setLoading] = useState<boolean>(() =>
+    cacheKey ? getCachedData<BlocoDoDia[]>(cacheKey) === undefined : true
+  );
   const [error, setError] = useState<string | null>(null);
-  const hasLoadedRef = useRef(false);
 
-  // Get today's date as YYYY-MM-DD
-  const getToday = () => {
-    const date = new Date();
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  };
+  const fetchBlocosDoDia = useCallback(
+    async (force = false) => {
+      if (!user || !cacheKey) return;
+      try {
+        if (getCachedData<BlocoDoDia[]>(cacheKey) === undefined) {
+          setLoading(true);
+        }
+        setError(null);
 
-  const fetchBlocosDoDia = async () => {
-    if (!user) return;
-    try {
-      if (!hasLoadedRef.current) setLoading(true);
-      const today = getToday();
-      const { data, error: err } = await supabase
-        .from("blocos_do_dia")
-        .select("*")
-        .eq("usuario_id", user.id)
-        .eq("data", today)
-        .order("ordem");
+        const data = await dedupFetch<BlocoDoDia[]>(
+          cacheKey,
+          async () => {
+            const currentToday = getToday();
+            const { data: rows, error: err } = await supabase
+              .from("blocos_do_dia")
+              .select("*")
+              .eq("usuario_id", user.id)
+              .eq("data", currentToday)
+              .order("ordem");
 
-      if (err) throw err;
-      setBlocosDoDia(data || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao carregar plano do dia");
-    } finally {
-      setLoading(false);
-      hasLoadedRef.current = true;
-    }
-  };
+            if (err) throw err;
+            return (rows || []) as BlocoDoDia[];
+          },
+          { force, staleTimeMs: 12_000 }
+        );
+
+        setBlocosDoDia(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro ao carregar plano do dia");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user, cacheKey]
+  );
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !cacheKey) {
+      setBlocosDoDia([]);
+      setLoading(false);
+      return;
+    }
+
+    const cached = getCachedData<BlocoDoDia[]>(cacheKey);
+    if (cached !== undefined) {
+      setBlocosDoDia(cached);
+      setLoading(false);
+    }
 
     fetchBlocosDoDia();
 
-    // Subscribe to realtime updates
-    const channelId = Math.random().toString(36).substring(7);
-    const subscription = supabase
-      .channel(`blocos_do_dia:${user.id}:${channelId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "blocos_do_dia",
-          filter: `usuario_id=eq.${user.id}`,
-        },
-        () => {
-          fetchBlocosDoDia();
-        }
-      )
-      .subscribe();
+    const unsubCache = subscribeCacheKey(cacheKey, () => {
+      const updated = getCachedData<BlocoDoDia[]>(cacheKey);
+      if (updated !== undefined) setBlocosDoDia(updated);
+    });
+
+    const unsubRealtime = subscribeSharedRealtime("blocos_do_dia", user.id, () => {
+      void fetchBlocosDoDia(true);
+    });
 
     return () => {
-      supabase.removeChannel(subscription);
+      unsubCache();
+      unsubRealtime();
     };
-  }, [user]);
+  }, [user, cacheKey, fetchBlocosDoDia]);
 
   const addBlocoDoDia = async (blocoId: string, prioridade: BlocoDoDia["prioridade"] = null) => {
     if (!user) throw new Error("Usuário não autenticado");
 
-    const today = getToday();
-    // Calculate next order for this priority
+    const currentToday = getToday();
     const samePriority = blocosDoDia.filter((b) => b.prioridade === prioridade);
-    const nextOrder = samePriority.length > 0
-      ? Math.max(...samePriority.map((b) => b.ordem || 0)) + 1
-      : 0;
+    const nextOrder =
+      samePriority.length > 0
+        ? Math.max(...samePriority.map((b) => b.ordem || 0)) + 1
+        : 0;
 
     const { error: err } = await supabase.from("blocos_do_dia").insert({
       usuario_id: user.id,
       bloco_id: blocoId,
-      data: today,
+      data: currentToday,
       prioridade,
       ordem: nextOrder,
     });
 
     if (err) throw err;
-    await fetchBlocosDoDia();
+    invalidateCachePrefix(`blocosDoDia:${user.id}:`);
+    await fetchBlocosDoDia(true);
   };
 
   const removeBlocoDoDia = async (id: string) => {
+    if (!user) throw new Error("Usuário não autenticado");
     const { error: err } = await supabase
       .from("blocos_do_dia")
       .delete()
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
-    await fetchBlocosDoDia();
+    invalidateCachePrefix(`blocosDoDia:${user.id}:`);
+    await fetchBlocosDoDia(true);
   };
 
-  const updateBlocoDoDia = async (id: string, updates: Partial<Omit<BlocoDoDia, "id" | "usuario_id" | "criado_em">>) => {
-    if (!user) throw new Error("Usuário não autenticado");
+  const updateBlocoDoDia = async (
+    id: string,
+    updates: Partial<Omit<BlocoDoDia, "id" | "usuario_id" | "criado_em">>
+  ) => {
+    if (!user || !cacheKey) throw new Error("Usuário não autenticado");
 
-    // Optimistic update
-    setBlocosDoDia(prev => prev.map(b => b.id === id ? { ...b, ...updates } : b));
+    const optimistic = blocosDoDia.map((b) => (b.id === id ? { ...b, ...updates } : b));
+    setBlocosDoDia(optimistic);
+    setCachedData(cacheKey, optimistic);
 
     const { error: err } = await supabase
       .from("blocos_do_dia")
@@ -112,16 +148,14 @@ export const useBlocosDoDia = () => {
       .eq("usuario_id", user.id);
 
     if (err) {
-      await fetchBlocosDoDia(); // Revert on error
+      await fetchBlocosDoDia(true);
       throw err;
     }
   };
 
-
   const reorderBlocosDoDia = async (reorderedItems: { id: string; ordem: number }[]) => {
     if (!user) return;
 
-    // Update all items in parallel
     const updates = reorderedItems.map((item) =>
       supabase
         .from("blocos_do_dia")
@@ -131,7 +165,8 @@ export const useBlocosDoDia = () => {
     );
 
     await Promise.all(updates);
-    await fetchBlocosDoDia();
+    invalidateCachePrefix(`blocosDoDia:${user.id}:`);
+    await fetchBlocosDoDia(true);
   };
 
   const addMultipleBlocosDoDia = async (
@@ -139,13 +174,10 @@ export const useBlocosDoDia = () => {
   ) => {
     if (!user) throw new Error("Usuário não autenticado");
 
-    const today = getToday();
-    
-    // Group by priority and calculate orders
+    const currentToday = getToday();
     const priorityCounters: Record<string, number> = {};
     const existingByPriority: Record<string, number> = {};
-    
-    // Count existing items per priority
+
     for (const b of blocosDoDia) {
       const key = b.prioridade || "null";
       existingByPriority[key] = Math.max(existingByPriority[key] || 0, (b.ordem || 0) + 1);
@@ -160,7 +192,7 @@ export const useBlocosDoDia = () => {
       return {
         usuario_id: user.id,
         bloco_id: sel.blocoId,
-        data: today,
+        data: currentToday,
         prioridade: sel.prioridade,
         ordem: baseOrder + offset,
       };
@@ -168,7 +200,8 @@ export const useBlocosDoDia = () => {
 
     const { error: err } = await supabase.from("blocos_do_dia").insert(inserts);
     if (err) throw err;
-    await fetchBlocosDoDia();
+    invalidateCachePrefix(`blocosDoDia:${user.id}:`);
+    await fetchBlocosDoDia(true);
   };
 
   return {
@@ -180,5 +213,6 @@ export const useBlocosDoDia = () => {
     removeBlocoDoDia,
     updateBlocoDoDia,
     reorderBlocosDoDia,
+    refetch: () => fetchBlocosDoDia(true),
   };
 };

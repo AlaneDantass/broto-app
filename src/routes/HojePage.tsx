@@ -5,25 +5,23 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTasks } from "../hooks/useTasks";
 import { useBlocosDoDia } from "../hooks/useBlocosDoDia";
-import { useBlocos } from "../hooks/useBlocos";
 import { useLanguage } from "../contexts/LanguageContext";
-import { Card, TaskPriorityGroup, TaskModal, ConfirmModal } from "../components";
+import { Card, TaskPriorityGroup, TaskModal, ConfirmModal, SkeletonLoader, ErrorState } from "../components";
 import type { Task } from "../types/database";
-import { organizeByPriority } from "./DashboardPage"; // We'll export this or define it locally
+import { organizeByPriority } from "./DashboardPage";
 
 export const HojePage: React.FC = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const { tasks, updateTask, createTask, toggleTask, deleteTask, loading: tasksLoading } = useTasks();
+  const { tasks, updateTask, createTask, toggleTask, deleteTask, loading: tasksLoading, error: tasksError, refetch } = useTasks();
   const { blocosDoDia } = useBlocosDoDia();
-  const { blocos } = useBlocos();
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
 
   const today = format(new Date(), "yyyy-MM-dd");
-  
+
   const todayTasks = useMemo(() => {
     const blocosDoDiaIds = new Set(blocosDoDia.map((b) => b.bloco_id));
     return tasks.filter(
@@ -31,15 +29,11 @@ export const HojePage: React.FC = () => {
         t.contexto !== "feito_hoje" &&
         (!t.prazo_data || t.prazo_data === today) &&
         t.status !== "concluida" &&
-        blocosDoDiaIds.has(t.bloco_id)
+        (!t.bloco_id || t.contexto === "sem_bloco" || blocosDoDiaIds.has(t.bloco_id))
     );
   }, [tasks, today, blocosDoDia]);
 
   const byPriority = organizeByPriority(todayTasks);
-
-  const geralBloco = useMemo(() => {
-    return blocos.find((b) => b.nome === "Geral" || b.nome === "General");
-  }, [blocos]);
 
   const handleCreateTask = async (taskData: Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">) => {
     try {
@@ -82,7 +76,7 @@ export const HojePage: React.FC = () => {
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-on-surface-variant">
             {capitalizedDate}
           </p>
-          <h1 className="text-headline-lg-mobile md:text-display-sm text-on-surface font-playfair">
+          <h1 className="text-headline-lg-mobile md:text-display-sm text-on-surface font-sans font-bold">
             {t("dashboard.title")}
           </h1>
         </div>
@@ -90,7 +84,7 @@ export const HojePage: React.FC = () => {
 
       <Card className="flex-1 overflow-auto">
         <div className="flex items-center justify-between border-b border-outline-variant pb-4 mb-6">
-          <h2 className="text-headline-sm text-on-surface font-playfair">
+          <h2 className="text-headline-sm text-on-surface font-sans font-bold">
             {t("dashboard.title")} ({todayTasks.length})
           </h2>
           <button
@@ -103,7 +97,15 @@ export const HojePage: React.FC = () => {
           </button>
         </div>
 
-        {todayTasks.length === 0 ? (
+        {tasksError ? (
+          <ErrorState error={tasksError} onRetry={refetch} />
+        ) : tasksLoading && tasks.length === 0 ? (
+          <div className="space-y-3">
+            <SkeletonLoader variant="task" />
+            <SkeletonLoader variant="task" />
+            <SkeletonLoader variant="task" />
+          </div>
+        ) : todayTasks.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-body-lg text-on-surface-variant mb-4">
               {t("dashboard.noTasksToday")}
@@ -164,7 +166,7 @@ export const HojePage: React.FC = () => {
           }}
           onSubmit={selectedTask ? handleUpdateTask : handleCreateTask}
           initialTask={selectedTask || undefined}
-          blocoId={selectedTask?.bloco_id || (blocosDoDia.length > 0 ? blocosDoDia[0].bloco_id : geralBloco?.id) || "temp-id"}
+          blocoId={selectedTask?.bloco_id ?? null}
           loading={tasksLoading}
         />
       )}

@@ -1,16 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useBlocos } from "../hooks/useBlocos";
 import { useTasks } from "../hooks/useTasks";
 import { useBlocosDoDia } from "../hooks/useBlocosDoDia";
 import { useEventosCalendario } from "../hooks/useEventosCalendario";
-import { Card, TaskModal, EventoModal, DayPlanSection, DoneTodaySection } from "../components";
+import { Card, TaskModal, EventoModal, DayPlanSection, DoneTodaySection, SkeletonLoader, ErrorState } from "../components";
 import { TaskPriorityGroup } from "../components/TaskPriorityGroup";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Plus } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
-import { supabase } from "../lib/supabase";
 import type { Task } from "../types/database";
 
 // Helper to organize tasks by priority
@@ -27,8 +26,8 @@ export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { blocos } = useBlocos();
-  const { tasks, updateTask, createTask, toggleTask, deleteTask, loading: tasksLoading } = useTasks();
-  const { eventos } = useEventosCalendario();
+  const { tasks, updateTask, createTask, toggleTask, deleteTask, loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useTasks();
+  const { eventos, createEvento } = useEventosCalendario();
   const {
     blocosDoDia,
     addMultipleBlocosDoDia,
@@ -75,17 +74,19 @@ export const DashboardPage: React.FC = () => {
     [tasks]
   );
 
-  // Tasks de hoje (filtradas pelos Blocos do Dia) e sem data fixa
+  // Tasks de hoje (filtradas pelos Blocos do Dia ou tarefas avulsas sem bloco)
   const todayTasks = useMemo(
     () => {
       const blocosDoDiaIds = new Set(blocosDoDia.map(b => b.bloco_id));
-      
+
       const filtered = tasks.filter(
         (t) =>
           t.contexto !== "feito_hoje" &&
           (!t.prazo_data || t.prazo_data === today || t.prazo_data === "null" || t.prazo_data === "") &&
           t.status !== "concluida" &&
-          blocosDoDiaIds.has(t.bloco_id)
+          (!t.bloco_id ||
+            t.contexto === "sem_bloco" ||
+            blocosDoDiaIds.has(t.bloco_id))
       );
       return filtered;
     },
@@ -165,52 +166,20 @@ export const DashboardPage: React.FC = () => {
 
 
 
-  const geralBloco = useMemo(() => {
-    return blocos.find((b) => b.nome === "Geral" || b.nome === "General");
-  }, [blocos]);
-
-  // Resolve o bloco "Geral" (criando se necessário) quando não há bloco definido
-  const resolveBlocoId = async (blocoId: string): Promise<string | null> => {
-    if (blocoId !== "temp-id") return blocoId;
-    if (!user) return null;
-
-    // Safety double-check to avoid duplicate Geral block creation
-    const { data: existing } = await supabase
-      .from("blocos")
-      .select("id")
-      .eq("usuario_id", user.id)
-      .eq("nome", "Geral")
-      .maybeSingle();
-
-    if (existing) return existing.id;
-
-    const { data, error } = await supabase
-      .from("blocos")
-      .insert({
-        usuario_id: user.id,
-        nome: "Geral",
-        descricao: language === "en" ? "Global Tasks" : "Tarefas Gerais",
-        categoria: "Personal",
-        icone: "📌",
-        ativo: true,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data.id;
+  const resolveBlocoId = (blocoId?: string | null): string | null => {
+    if (!blocoId || blocoId === "temp-id" || blocoId === "__sem_bloco__") return null;
+    return blocoId;
   };
 
   const handleCreateTask = async (taskData: Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">) => {
     try {
-      const targetBlocoId = await resolveBlocoId(taskData.bloco_id);
-      if (!targetBlocoId) return;
+      const targetBlocoId = resolveBlocoId(taskData.bloco_id);
 
       await createTask({
         ...taskData,
         bloco_id: targetBlocoId,
+        contexto: isDoneMode ? "feito_hoje" : targetBlocoId ? taskData.contexto : "sem_bloco",
         prazo_data: today,
-        // Tarefa já feita: registra como concluída agora com contexto 'feito_hoje'
         ...(isDoneMode
           ? {
               status: "concluida",
@@ -255,7 +224,7 @@ export const DashboardPage: React.FC = () => {
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-on-surface-variant">
             {editorialHeader.dateEyebrow}
           </p>
-          <h1 className="text-headline-lg-mobile md:text-headline-lg font-playfair text-on-surface">
+          <h1 className="text-headline-lg-mobile md:text-headline-lg font-sans font-bold text-on-surface">
             {editorialHeader.greeting}
             {user?.email ? `, ${user.email.split("@")[0]}` : ""}.
           </h1>
@@ -338,7 +307,7 @@ export const DashboardPage: React.FC = () => {
           {/* Today's Tasks */}
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-outline-variant pb-2">
-              <h2 className="text-headline-sm text-on-surface font-playfair">
+              <h2 className="text-headline-sm text-on-surface font-sans font-bold">
                 {t("dashboard.title")}
               </h2>
               <button
@@ -346,11 +315,19 @@ export const DashboardPage: React.FC = () => {
                 onClick={() => setIsTaskModalOpen(true)}
                 className="p-1 hover:bg-surface-container-high rounded transition-colors text-primary"
                 title={language === "en" ? "Add Task" : "Criar Tarefa"}
+                aria-label={language === "en" ? "Add Task" : "Criar Tarefa"}
               >
-                <Plus size={20} />
+                <Plus size={20} aria-hidden="true" />
               </button>
             </div>
-            {todayTasks.length === 0 ? (
+            {tasksError ? (
+              <ErrorState error={tasksError} onRetry={refetchTasks} />
+            ) : tasksLoading && tasks.length === 0 ? (
+              <div className="space-y-3">
+                <SkeletonLoader variant="task" />
+                <SkeletonLoader variant="task" />
+              </div>
+            ) : todayTasks.length === 0 ? (
               <p className="text-body-sm text-on-surface-variant italic py-1">
                 {t("dashboard.noTasksToday")}
               </p>
@@ -431,7 +408,7 @@ export const DashboardPage: React.FC = () => {
           {/* Today's Events */}
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-outline-variant pb-2">
-              <h2 className="text-headline-sm text-on-surface font-playfair">
+              <h2 className="text-headline-sm text-on-surface font-sans font-bold">
                 {t("dashboard.appointments")}
               </h2>
               <button
@@ -472,7 +449,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Active Blocks */}
       <div>
-        <h2 className="text-headline-sm text-on-surface mb-4 font-playfair">
+        <h2 className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
           {t("dashboard.activeBlocks")}
         </h2>
         {activeBlocos.length === 0 ? (
@@ -492,9 +469,9 @@ export const DashboardPage: React.FC = () => {
                   : 0;
 
               return (
-                <a
+                <Link
                   key={bloco.id}
-                  href={`/bloco/${bloco.id}`}
+                  to={`/bloco/${bloco.id}`}
                   className="p-4 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors cursor-pointer border border-outline-variant"
                 >
                   <div className="text-headline-sm text-on-surface mb-2 font-medium">
@@ -514,7 +491,7 @@ export const DashboardPage: React.FC = () => {
                       {progress}% {t("gallery.completed")}
                     </p>
                   </div>
-                </a>
+                </Link>
               );
             })}
           </div>
@@ -523,7 +500,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Yesterday Summary */}
       <Card>
-        <h3 className="text-headline-sm text-on-surface mb-4 font-playfair">
+        <h3 className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
           {language === "en" ? "Yesterday" : "Ontem"}
         </h3>
         <div className="grid grid-cols-2 gap-4">
@@ -554,7 +531,7 @@ export const DashboardPage: React.FC = () => {
           }}
           onSubmit={selectedTask ? handleUpdateTask : handleCreateTask}
           initialTask={selectedTask || undefined}
-          blocoId={selectedTask?.bloco_id || (blocosDoDia.length > 0 ? blocosDoDia[0].bloco_id : geralBloco?.id) || "temp-id"}
+          blocoId={selectedTask ? selectedTask.bloco_id : null}
           loading={tasksLoading}
           completedMode={isDoneMode}
         />
@@ -589,6 +566,9 @@ export const DashboardPage: React.FC = () => {
         <EventoModal
           isOpen={isEventModalOpen}
           onClose={() => setIsEventModalOpen(false)}
+          onSubmit={async (data) => {
+            await createEvento(data);
+          }}
         />
       )}
     </div>

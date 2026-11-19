@@ -23,7 +23,6 @@ interface DoneTodaySectionProps {
  */
 export const DoneTodaySection: React.FC<DoneTodaySectionProps> = ({
   tasks,
-  blocos,
   onAdd,
   onEdit,
   onDelete,
@@ -46,7 +45,7 @@ export const DoneTodaySection: React.FC<DoneTodaySectionProps> = ({
     <Card>
       <div className="space-y-4">
         <div className="flex items-center justify-between border-b border-outline-variant pb-2">
-          <h2 className="text-headline-sm text-on-surface font-playfair">
+          <h2 className="text-headline-sm text-on-surface font-sans font-bold">
             {t("dashboard.doneToday")}
             {sorted.length > 0 && (
               <span className="text-on-surface-variant font-normal"> ({sorted.length})</span>

@@ -45,6 +45,23 @@ function playTone(
 }
 
 /**
+ * Destrava o AudioContext durante uma interação direta do usuário
+ * (ex: ao iniciar um Pomodoro), evitando bloqueio de autoplay ao finalizar.
+ */
+export async function unlockAudioContext(): Promise<void> {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    if (ctx.state === "suspended") {
+      await ctx.resume();
+    }
+  } catch {
+    // Ignora silenciosamente se o browser bloquear antes de um gesto válido
+  }
+}
+
+/**
  * Toca um som de recompensa suave.
  * Retorna silenciosamente se o AudioContext não estiver disponível.
  */

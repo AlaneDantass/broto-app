@@ -41,22 +41,25 @@ export const NotificationBell: React.FC = () => {
   const unreadCount = activeNotifications.length;
 
   return (
-    <div className="hidden md:block fixed top-6 right-8 z-50" ref={dropdownRef}>
+    <div className="hidden md:block fixed top-6 right-6 z-50" ref={dropdownRef}>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-3 bg-surface text-on-surface rounded-full shadow-md hover:bg-surface-container-high transition-colors border border-outline-variant"
+        className="relative w-12 h-12 inline-flex items-center justify-center bg-surface text-on-surface rounded-full shadow-md hover:bg-surface-container-high transition-colors border border-outline-variant cursor-pointer"
+        aria-label={t("notifications.title")}
+        aria-expanded={isOpen}
         title={t("notifications.title")}
       >
-        <Bell size={22} className={unreadCount > 0 ? "text-primary" : "text-on-surface-variant"} />
+        <Bell size={22} className={unreadCount > 0 ? "text-primary" : "text-on-surface-variant"} aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-error rounded-full border-2 border-surface animate-pulse" />
+          <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-error rounded-full border-2 border-surface" />
         )}
       </button>
 
       {isOpen && (
         <div className="absolute top-full right-0 mt-3 w-80 bg-surface rounded-xl shadow-xl border border-outline-variant overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="p-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
-            <h3 className="font-playfair font-medium text-headline-sm text-on-surface">
+            <h3 className="font-sans font-semibold text-headline-sm text-on-surface">
               {t("notifications.title")}
             </h3>
             <div className="flex items-center gap-2">

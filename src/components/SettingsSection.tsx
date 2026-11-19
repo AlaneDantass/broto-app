@@ -14,7 +14,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
   return (
     <div className="bg-surface-container rounded-lg p-6 space-y-4 border border-outline-variant">
       <div>
-        <h2 className="text-headline-sm text-on-surface font-playfair mb-1">
+        <h2 className="text-headline-sm text-on-surface font-sans font-bold mb-1">
           {title}
         </h2>
         {description && (

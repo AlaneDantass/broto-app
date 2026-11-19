@@ -18,17 +18,17 @@ export interface Bloco {
 export interface Task {
   id: string;
   usuario_id: string;
-  bloco_id: string;
+  bloco_id?: string | null;
   titulo: string;
   descricao?: string;
   is_programming: boolean;
   status: "pendente" | "em_andamento" | "concluida";
   energia_estimada?: number;
-  contexto?: string;
+  contexto?: string | null;
   prioridade_numerica?: number;
   prioridade?: "urgente" | "bloqueadora" | "importante" | null;
   ordem: number;
-  pomodoros_estimados?: number;
+  pomodoros_estimados?: number | null;
   pomodoros_concluidos: number;
   notas?: string;
   tempo_estimado_minutos?: number;
@@ -180,6 +180,7 @@ export interface ConfiguracaoUsuario {
   modo_continuo_ativo: boolean;
   // Tema e acessibilidade
   tema: "claro" | "escuro" | "alto_contraste" | "noturno_ultra_suave";
+  tamanho_fonte?: "normal" | "grande" | "extra_grande";
   lembretes_transicao_ativo: boolean;
   poucas_cores_pouco_texto_ativo: boolean;
   reduzir_animacoes_ativo: boolean;

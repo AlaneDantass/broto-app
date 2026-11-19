@@ -1,4 +1,9 @@
 /** @type {import('tailwindcss').Config} */
+const withAlpha = (cssVar) => ({ opacityValue }) =>
+  opacityValue === undefined
+    ? `var(${cssVar})`
+    : `color-mix(in srgb, var(${cssVar}) calc(${opacityValue} * 100%), transparent)`;
+
 export default {
   content: [
     "./index.html",
@@ -7,86 +12,87 @@ export default {
   theme: {
     extend: {
       colors: {
-        // All colors reference CSS custom properties so themes can swap them at runtime.
-        // The actual values are defined in src/index.css under [data-tema="..."] selectors.
-
         // --- SURFACE ---
-        surface:                      "var(--color-surface)",
-        "surface-dim":                "var(--color-surface-dim)",
-        "surface-bright":             "var(--color-surface-bright)",
-        "surface-container-lowest":   "var(--color-surface-container-lowest)",
-        "surface-container-low":      "var(--color-surface-container-low)",
-        "surface-container":          "var(--color-surface-container)",
-        "surface-container-high":     "var(--color-surface-container-high)",
-        "surface-container-highest":  "var(--color-surface-container-highest)",
-        "surface-variant":            "var(--color-surface-variant)",
-        "surface-variant-low":        "var(--color-surface-container-low)",
-        "surface-variant-high":       "var(--color-surface-container-high)",
-        "on-surface":                 "var(--color-on-surface)",
-        "on-surface-variant":         "var(--color-on-surface-variant)",
-        "inverse-surface":            "var(--color-inverse-surface)",
-        "inverse-on-surface":         "var(--color-inverse-on-surface)",
-        "surface-tint":               "var(--color-surface-tint)",
+        surface:                      withAlpha("--color-surface"),
+        "surface-dim":                withAlpha("--color-surface-dim"),
+        "surface-bright":             withAlpha("--color-surface-bright"),
+        "surface-container-lowest":   withAlpha("--color-surface-container-lowest"),
+        "surface-container-low":      withAlpha("--color-surface-container-low"),
+        "surface-container":          withAlpha("--color-surface-container"),
+        "surface-container-high":     withAlpha("--color-surface-container-high"),
+        "surface-container-highest":  withAlpha("--color-surface-container-highest"),
+        "surface-variant":            withAlpha("--color-surface-variant"),
+        "surface-variant-low":        withAlpha("--color-surface-container-low"),
+        "surface-variant-high":       withAlpha("--color-surface-container-high"),
+        "on-surface":                 withAlpha("--color-on-surface"),
+        "on-surface-variant":         withAlpha("--color-on-surface-variant"),
+        "inverse-surface":            withAlpha("--color-inverse-surface"),
+        "inverse-on-surface":         withAlpha("--color-inverse-on-surface"),
+        "surface-tint":               withAlpha("--color-surface-tint"),
 
         // --- OUTLINE ---
-        outline:                      "var(--color-outline)",
-        "outline-variant":            "var(--color-outline-variant)",
+        outline:                      withAlpha("--color-outline"),
+        "outline-variant":            withAlpha("--color-outline-variant"),
 
         // --- PRIMARY ---
-        primary:                      "var(--color-primary)",
-        "on-primary":                 "var(--color-on-primary)",
-        "primary-container":          "var(--color-primary-container)",
-        "on-primary-container":       "var(--color-on-primary-container)",
-        "inverse-primary":            "var(--color-inverse-primary)",
+        primary:                      withAlpha("--color-primary"),
+        "on-primary":                 withAlpha("--color-on-primary"),
+        "primary-container":          withAlpha("--color-primary-container"),
+        "on-primary-container":       withAlpha("--color-on-primary-container"),
+        "inverse-primary":            withAlpha("--color-inverse-primary"),
 
         // --- SECONDARY ---
-        secondary:                    "var(--color-secondary)",
-        "on-secondary":               "var(--color-on-secondary)",
-        "secondary-container":        "var(--color-secondary-container)",
-        "on-secondary-container":     "var(--color-on-secondary-container)",
+        secondary:                    withAlpha("--color-secondary"),
+        "on-secondary":               withAlpha("--color-on-secondary"),
+        "secondary-container":        withAlpha("--color-secondary-container"),
+        "on-secondary-container":     withAlpha("--color-on-secondary-container"),
 
         // --- TERTIARY ---
-        tertiary:                     "var(--color-tertiary)",
-        "on-tertiary":                "var(--color-on-tertiary)",
-        "tertiary-container":         "var(--color-tertiary-container)",
-        "on-tertiary-container":      "var(--color-on-tertiary-container)",
+        tertiary:                     withAlpha("--color-tertiary"),
+        "on-tertiary":                withAlpha("--color-on-tertiary"),
+        "tertiary-container":         withAlpha("--color-tertiary-container"),
+        "on-tertiary-container":      withAlpha("--color-on-tertiary-container"),
 
         // --- ERROR ---
-        error:                        "var(--color-error)",
-        "on-error":                   "var(--color-on-error)",
-        "error-container":            "var(--color-error-container)",
-        "on-error-container":         "var(--color-on-error-container)",
+        error:                        withAlpha("--color-error"),
+        "on-error":                   withAlpha("--color-on-error"),
+        "error-container":            withAlpha("--color-error-container"),
+        "on-error-container":         withAlpha("--color-on-error-container"),
 
         // --- BACKGROUND ---
-        background:                   "var(--color-background)",
-        "on-background":              "var(--color-on-background)",
+        background:                   withAlpha("--color-background"),
+        "on-background":              withAlpha("--color-on-background"),
 
         // --- SIDEBAR ---
-        sidebar:                      "var(--color-sidebar)",
-        "on-sidebar":                 "var(--color-on-sidebar)",
+        sidebar:                      withAlpha("--color-sidebar"),
+        "on-sidebar":                 withAlpha("--color-on-sidebar"),
 
         // --- ESPECÍFICOS ---
-        "grid-container":             "var(--color-grid-container)",
+        "grid-container":             withAlpha("--color-grid-container"),
       },
       fontFamily: {
-        "sans": ["'DM Sans'", "sans-serif"],
+        sans: ["'DM Sans'", "sans-serif"],
         "dm-sans": ["'DM Sans'", "sans-serif"],
-        "playfair": ["'DM Sans'", "sans-serif"],
+        playfair: ["'DM Sans'", "sans-serif"],
+        serif: ["'DM Sans'", "sans-serif"],
+        mono: ["'DM Sans'", "sans-serif"],
       },
       fontSize: {
-        "headline-lg":        ["40px", { lineHeight: "1.2", fontWeight: "400" }],
-        "headline-lg-mobile": ["32px", { lineHeight: "1.2", fontWeight: "400" }],
-        "headline-md":        ["28px", { lineHeight: "1.3", fontWeight: "400" }],
-        "headline-sm":        ["22px", { lineHeight: "1.4", fontWeight: "400" }],
-        "title-lg":           ["20px", { lineHeight: "1.4", fontWeight: "500" }],
-        "title-md":           ["18px", { lineHeight: "1.4", fontWeight: "500" }],
-        "title-sm":           ["16px", { lineHeight: "1.4", fontWeight: "500" }],
-        "body-lg":            ["18px", { lineHeight: "1.6", fontWeight: "400" }],
-        "body-md":            ["16px", { lineHeight: "1.6", fontWeight: "400" }],
-        "body-sm":            ["14px", { lineHeight: "1.5", fontWeight: "400" }],
-        "label-md":           ["14px", { lineHeight: "1.2", fontWeight: "500" }],
-        "label-sm":           ["12px", { lineHeight: "1.2", fontWeight: "500" }],
-        "label-xs":           ["11px", { lineHeight: "1.2", fontWeight: "500" }],
+        "display-sm":         ["calc(2.25rem * var(--broto-font-scale, 1))",   { lineHeight: "1.2", fontWeight: "400" }],
+        "headline-lg":        ["calc(2.5rem * var(--broto-font-scale, 1))",    { lineHeight: "1.2", fontWeight: "400" }],
+        "headline-lg-mobile": ["calc(2rem * var(--broto-font-scale, 1))",      { lineHeight: "1.2", fontWeight: "400" }],
+        "headline-md":        ["calc(1.75rem * var(--broto-font-scale, 1))",   { lineHeight: "1.3", fontWeight: "400" }],
+        "headline-sm":        ["calc(1.375rem * var(--broto-font-scale, 1))",  { lineHeight: "1.4", fontWeight: "400" }],
+        "title-lg":           ["calc(1.25rem * var(--broto-font-scale, 1))",   { lineHeight: "1.4", fontWeight: "500" }],
+        "title-md":           ["calc(1.125rem * var(--broto-font-scale, 1))",  { lineHeight: "1.4", fontWeight: "500" }],
+        "title-sm":           ["calc(1rem * var(--broto-font-scale, 1))",      { lineHeight: "1.4", fontWeight: "500" }],
+        "body-lg":            ["calc(1.125rem * var(--broto-font-scale, 1))",  { lineHeight: "1.6", fontWeight: "400" }],
+        "body-md":            ["calc(1rem * var(--broto-font-scale, 1))",      { lineHeight: "1.6", fontWeight: "400" }],
+        "body-sm":            ["calc(0.875rem * var(--broto-font-scale, 1))",  { lineHeight: "1.5", fontWeight: "400" }],
+        "label-lg":           ["calc(0.9375rem * var(--broto-font-scale, 1))", { lineHeight: "1.3", fontWeight: "500" }],
+        "label-md":           ["calc(0.875rem * var(--broto-font-scale, 1))",  { lineHeight: "1.2", fontWeight: "500" }],
+        "label-sm":           ["calc(0.75rem * var(--broto-font-scale, 1))",   { lineHeight: "1.2", fontWeight: "500" }],
+        "label-xs":           ["calc(0.6875rem * var(--broto-font-scale, 1))", { lineHeight: "1.2", fontWeight: "500" }],
       },
       borderRadius: {
         sm:      "0.25rem",

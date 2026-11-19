@@ -26,7 +26,6 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
   onResume,
   onStop,
   onMaximize,
-  taskTitle,
 }) => {
   const { config } = useConfiguracoes();
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -164,7 +163,7 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
                 setIsConfirmingStop(false);
                 onStop();
               }}
-              className="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-label-xs transition-colors"
+              className="flex-1 py-2 rounded-lg bg-error hover:opacity-90 text-on-error font-semibold text-label-xs transition-opacity"
             >
               Encerrar
             </button>
@@ -182,7 +181,7 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
 
           {/* Timer */}
           <div className={`text-center mb-4 relative z-10 ${textColor}`}>
-            <p className="font-playfair text-headline-sm drop-shadow-sm">
+            <p className="font-sans font-bold tabular-nums text-headline-sm drop-shadow-sm">
               {formatTime(timeRemaining)}
             </p>
           </div>

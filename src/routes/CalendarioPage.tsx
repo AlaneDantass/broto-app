@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useEventosCalendario } from "../hooks/useEventosCalendario";
-import { Card, EventoModal, SkeletonLoader, EventCountdownSection } from "../components";
+import { EventoModal, SkeletonLoader, EventCountdownSection, ErrorState } from "../components";
 import { RoutineGrid } from "../components/RoutineGrid";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useSensorial } from "../contexts/SensorialContext";
@@ -15,7 +15,7 @@ interface ColorPreset {
 export const CalendarioPage: React.FC = () => {
   const { t } = useLanguage();
   const { poucasCoresAtivo } = useSensorial();
-  const { loading, error, getEventosDoDia, createEvento, updateEvento, deleteEvento } =
+  const { loading, error, getEventosDoDia, createEvento, updateEvento, deleteEvento, refetch } =
     useEventosCalendario();
 
   const [viewType, setViewType] = useState<"day" | "week" | "month">("month");
@@ -77,7 +77,10 @@ export const CalendarioPage: React.FC = () => {
     const saved = localStorage.getItem("broto_calendar_presets");
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved) as ColorPreset[];
+        return parsed.map((p) =>
+          p.color.toUpperCase() === "#F15BB5" ? { ...p, color: "#577E44" } : p
+        );
       } catch (e) {}
     }
     return [
@@ -85,7 +88,7 @@ export const CalendarioPage: React.FC = () => {
       { id: "2", color: "#2A9D8F", label: t("calendar.presetJobs") },
       { id: "3", color: "#457B9D", label: t("calendar.presetStudies") },
       { id: "4", color: "#8338EC", label: t("calendar.presetLeisure") },
-      { id: "5", color: "#F15BB5", label: t("calendar.presetPersonal") }
+      { id: "5", color: "#577E44", label: t("calendar.presetPersonal") }
     ];
   };
 
@@ -125,22 +128,8 @@ export const CalendarioPage: React.FC = () => {
   if (loading) {
     return (
       <div className="space-y-4 pb-16">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="h-8 bg-surface-variant rounded w-48 animate-pulse" />
-            <div className="h-5 bg-surface-variant rounded w-64 animate-pulse" />
-          </div>
-          <div className="flex gap-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-10 bg-surface-variant rounded w-20 animate-pulse" />
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-7 gap-2">
-          {Array.from({ length: 42 }).map((_, i) => (
-            <div key={i} className="aspect-square bg-surface-variant rounded animate-pulse" />
-          ))}
-        </div>
+        <SkeletonLoader variant="card" lines={2} />
+        <SkeletonLoader variant="card" lines={6} />
       </div>
     );
   }
@@ -181,9 +170,9 @@ export const CalendarioPage: React.FC = () => {
   return (
     <div className="space-y-4 pb-16">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 md:pr-14">
         <div>
-          <h1 className="text-headline-md text-on-surface mb-0.5 font-playfair">
+          <h1 className="text-headline-md text-on-surface mb-0.5 font-sans font-bold">
             {t("calendar.title")}
           </h1>
           <p className="text-body-sm text-on-surface-variant">
@@ -193,16 +182,12 @@ export const CalendarioPage: React.FC = () => {
       </div>
 
       {/* Error */}
-      {error && (
-        <Card>
-          <p className="text-body-md text-error">{error}</p>
-        </Card>
-      )}
+      {error && <ErrorState error={error} onRetry={refetch} />}
 
       {/* Navigation */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <h2 className="text-headline-sm text-on-surface font-playfair min-w-[150px]">
+          <h2 className="text-headline-sm text-on-surface font-sans font-bold min-w-[150px]">
             {viewType === "day" 
               ? `${diaAtual} ${mesesTraduzidos[mes]} ${ano}`
               : `${mesesTraduzidos[mes]} ${ano}`

@@ -13,7 +13,7 @@ export const LegalSection: React.FC<{ title: string; children: React.ReactNode }
   children,
 }) => (
   <section className="space-y-2">
-    <h2 className="text-[15px] leading-snug font-playfair text-on-surface">{title}</h2>
+    <h2 className="text-[15px] leading-snug font-sans font-bold text-on-surface">{title}</h2>
     <div className="space-y-2 text-[11px] text-on-surface-variant leading-relaxed">{children}</div>
   </section>
 );
@@ -30,8 +30,8 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({ title, updatedAt, chil
           <Logo className="w-12 h-12" />
         </Link>
         <div>
-          <h1 className="text-[20px] leading-tight font-playfair text-on-surface">{title}</h1>
-          <p className="text-[10px] text-on-surface-variant font-dm-sans">
+          <h1 className="text-[20px] leading-tight font-sans font-bold text-on-surface">{title}</h1>
+          <p className="text-[10px] text-on-surface-variant font-sans">
             Última atualização: {updatedAt}
           </p>
         </div>

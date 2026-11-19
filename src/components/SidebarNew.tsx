@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import {
   Layout,
@@ -120,7 +120,7 @@ export const SidebarNew: React.FC = () => {
           <Logo className="w-10 h-10 scale-[1.35] transition-transform group-hover:scale-[1.45]" mono />
         </div>
         <span
-          className={`text-headline-sm font-playfair text-on-sidebar transition-all duration-300 overflow-hidden ${
+          className={`text-headline-sm font-sans font-bold text-on-sidebar transition-all duration-300 overflow-hidden ${
             isExpanded ? "opacity-100 w-auto" : "opacity-0 w-0 h-0"
           }`}
         >
@@ -148,18 +148,20 @@ export const SidebarNew: React.FC = () => {
       <div className="w-full h-px bg-on-sidebar opacity-20" />
 
       {/* Ícones de navegação */}
-      <nav className="flex-1 flex flex-col gap-1 items-center justify-start overflow-y-auto overflow-x-hidden w-full scrollbar-none">
+      <nav aria-label="Navegação principal" className="flex-1 flex flex-col gap-1 items-center justify-start overflow-y-auto overflow-x-hidden w-full scrollbar-none">
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.path;
           const translatedLabel = t(item.key);
           return (
-            <a
+            <Link
               key={item.path}
-              href={item.path}
-              className={`w-full flex items-center ${isExpanded ? "justify-start px-3 gap-3" : "justify-center"} py-2 rounded-lg transition-all whitespace-nowrap ${
+              to={item.path}
+              aria-current={isActive ? "page" : undefined}
+              aria-label={translatedLabel}
+              className={`w-full flex items-center ${isExpanded ? "justify-start px-3 gap-3" : "justify-center"} py-2.5 min-h-[42px] rounded-lg transition-all whitespace-nowrap ${
                 isActive
                   ? "bg-on-sidebar text-sidebar"
-                  : "text-on-sidebar text-opacity-60 hover:text-opacity-100 hover:bg-on-sidebar/5"
+                  : "text-on-sidebar text-opacity-75 hover:text-opacity-100 hover:bg-on-sidebar/10"
               }`}
               title={translatedLabel}
             >
@@ -171,7 +173,7 @@ export const SidebarNew: React.FC = () => {
               >
                 {translatedLabel}
               </span>
-            </a>
+            </Link>
           );
         })}
       </nav>

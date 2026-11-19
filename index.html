@@ -5,20 +5,42 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Broto — Sanctuary for your mind</title>
-    <!-- Google Fonts: DM Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
-    <!-- Aplica tema instantaneamente antes do React carregar para evitar flash -->
+    <meta name="text-scale" content="scale" />
+    <meta name="theme-color" content="#405d32" />
+    <title>Broto — Santuário para sua mente</title>
+    <!-- Google Fonts: DM Sans (fonte única padronizada) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Aplica preferências sensoriais e theme-color instantaneamente antes do React carregar -->
     <script>
-      (function() {
+      (function () {
         var tema = localStorage.getItem("broto_tema") || "claro";
         var animacoes = localStorage.getItem("broto_reduzir_animacoes") || "false";
         var cores = localStorage.getItem("broto_poucas_cores") || "false";
-        document.documentElement.setAttribute("data-tema", tema);
-        document.documentElement.setAttribute("data-reduzir-animacoes", animacoes);
-        document.documentElement.setAttribute("data-poucas-cores", cores);
+        var pretoBranco = localStorage.getItem("broto_preto_branco") || "false";
+        var tamanhoFonte = localStorage.getItem("broto_tamanho_fonte") || "normal";
+
+        var html = document.documentElement;
+        html.setAttribute("data-tema", tema);
+        html.setAttribute("data-reduzir-animacoes", animacoes);
+        html.setAttribute("data-poucas-cores", cores);
+        html.setAttribute("data-preto-branco", pretoBranco);
+        html.setAttribute("data-tamanho-fonte", tamanhoFonte);
+
+        var themeColors = {
+          claro: "#405d32",
+          escuro: "#253b1b",
+          alto_contraste: "#000000",
+          noturno_ultra_suave: "#1e1a12"
+        };
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute("content", themeColors[tema] || "#405d32");
+        }
       })();
     </script>
   </head>
@@ -32,9 +54,19 @@
         <div class="vw-plugin-top-wrapper"></div>
       </div>
     </div>
-    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <!-- Carregamento diferido do VLibras após renderização inicial para não travar a abertura da página -->
     <script>
-      new window.VLibras.Widget('https://vlibras.gov.br/app');
+      window.addEventListener("load", function () {
+        var s = document.createElement("script");
+        s.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
+        s.async = true;
+        s.onload = function () {
+          if (window.VLibras && window.VLibras.Widget) {
+            new window.VLibras.Widget("https://vlibras.gov.br/app");
+          }
+        };
+        document.body.appendChild(s);
+      });
     </script>
   </body>
 </html>

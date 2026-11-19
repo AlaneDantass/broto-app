@@ -1,84 +1,92 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { IdeiaFutura } from "../types/database";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  dedupFetch,
+  getCachedData,
+  invalidateCachePrefix,
+  subscribeCacheKey,
+  subscribeSharedRealtime,
+} from "../utils/hookCache";
 
 export const useFutureIdeas = () => {
   const { user } = useAuth();
-  const [ideias, setIdeias] = useState<IdeiaFutura[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = user ? `ideiasFuturas:${user.id}` : null;
+
+  const [ideias, setIdeias] = useState<IdeiaFutura[]>(() =>
+    cacheKey ? getCachedData<IdeiaFutura[]>(cacheKey) ?? [] : []
+  );
+  const [loading, setLoading] = useState<boolean>(() =>
+    cacheKey ? getCachedData<IdeiaFutura[]>(cacheKey) === undefined : false
+  );
   const [error, setError] = useState<string | null>(null);
-  const hasLoadedRef = useRef(false);
 
-  useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    const fetchIdeias = async () => {
+  const fetchIdeias = useCallback(
+    async (force = false) => {
+      if (!user || !cacheKey) return;
       try {
-        if (!hasLoadedRef.current) setLoading(true);
-        const { data, error: err } = await supabase
-          .from("ideias_futuras")
-          .select("*")
-          .eq("usuario_id", user.id)
-          .order("criado_em", { ascending: false });
+        if (getCachedData<IdeiaFutura[]>(cacheKey) === undefined) {
+          setLoading(true);
+        }
+        setError(null);
 
-        if (err) throw err;
-        setIdeias(data || []);
+        const data = await dedupFetch<IdeiaFutura[]>(
+          cacheKey,
+          async () => {
+            const { data: rows, error: err } = await supabase
+              .from("ideias_futuras")
+              .select("*")
+              .eq("usuario_id", user.id)
+              .order("criado_em", { ascending: false });
+
+            if (err) throw err;
+            return (rows || []) as IdeiaFutura[];
+          },
+          { force, staleTimeMs: 15_000 }
+        );
+
+        setIdeias(data);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Erro ao carregar ideias"
         );
       } finally {
         setLoading(false);
-        hasLoadedRef.current = true;
       }
-    };
+    },
+    [user, cacheKey]
+  );
+
+  useEffect(() => {
+    if (!user || !cacheKey) {
+      setIdeias([]);
+      setLoading(false);
+      return;
+    }
+
+    const cached = getCachedData<IdeiaFutura[]>(cacheKey);
+    if (cached !== undefined) {
+      setIdeias(cached);
+      setLoading(false);
+    }
 
     fetchIdeias();
 
-    // Subscribe to realtime updates
-    const channelId = Math.random().toString(36).substring(7);
-    const subscription = supabase
-      .channel(`ideias_futuras:${user.id}:${channelId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "ideias_futuras",
-          filter: `usuario_id=eq.${user.id}`,
-        },
-        () => {
-          fetchIdeias();
-        }
-      )
-      .subscribe();
+    const unsubCache = subscribeCacheKey(cacheKey, () => {
+      const updated = getCachedData<IdeiaFutura[]>(cacheKey);
+      if (updated !== undefined) setIdeias(updated);
+    });
+
+    const unsubRealtime = subscribeSharedRealtime("ideias_futuras", user.id, () => {
+      void fetchIdeias(true);
+    });
 
     return () => {
-      supabase.removeChannel(subscription);
+      unsubCache();
+      unsubRealtime();
     };
-  }, [user]);
-
-  const fetchIdeias = async () => {
-    if (!user) return;
-    try {
-      const { data, error: err } = await supabase
-        .from("ideias_futuras")
-        .select("*")
-        .eq("usuario_id", user.id)
-        .order("criado_em", { ascending: false });
-
-      if (err) throw err;
-      setIdeias(data || []);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erro ao carregar ideias"
-      );
-    }
-  };
+  }, [user, cacheKey, fetchIdeias]);
 
   const createIdeia = async (
     ideia: Omit<IdeiaFutura, "id" | "usuario_id" | "criado_em">
@@ -92,37 +100,39 @@ export const useFutureIdeas = () => {
 
     if (err) throw err;
 
-    // Refetch imediatamente
-    await fetchIdeias();
+    invalidateCachePrefix(`ideiasFuturas:${user.id}`);
+    await fetchIdeias(true);
   };
 
   const updateIdeia = async (
     id: string,
     updates: Partial<Omit<IdeiaFutura, "id" | "usuario_id" | "criado_em">>
   ) => {
+    if (!user) throw new Error("Usuário não autenticado");
     const { error: err } = await supabase
       .from("ideias_futuras")
       .update(updates)
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
 
-    // Refetch imediatamente após atualizar
-    await fetchIdeias();
+    invalidateCachePrefix(`ideiasFuturas:${user.id}`);
+    await fetchIdeias(true);
   };
 
   const deleteIdeia = async (id: string) => {
+    if (!user) throw new Error("Usuário não autenticado");
     const { error: err } = await supabase
       .from("ideias_futuras")
       .delete()
       .eq("id", id)
-      .eq("usuario_id", user?.id);
+      .eq("usuario_id", user.id);
 
     if (err) throw err;
 
-    // Refetch imediatamente após deletar
-    await fetchIdeias();
+    invalidateCachePrefix(`ideiasFuturas:${user.id}`);
+    await fetchIdeias(true);
   };
 
   return {
@@ -132,5 +142,6 @@ export const useFutureIdeas = () => {
     createIdeia,
     updateIdeia,
     deleteIdeia,
+    refetch: () => fetchIdeias(true),
   };
 };

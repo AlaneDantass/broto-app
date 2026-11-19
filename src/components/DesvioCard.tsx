@@ -61,15 +61,24 @@ export const DesvioCard: React.FC<DesvioCardProps> = ({
           <div className="flex flex-wrap gap-2">
             {desvio.tag && (
               <span className="inline-block px-2 py-1 bg-tertiary-container text-on-tertiary-container rounded-full text-label-sm">
-                {desvio.tag}
+                {desvio.tag === "UNRELATED"
+                  ? t("deviation.tagUnrelated")
+                  : desvio.tag === "URGENT"
+                    ? t("deviation.tagUrgent")
+                    : desvio.tag === "IDEA"
+                      ? t("deviation.tagIdea")
+                      : desvio.tag === "NONE"
+                        ? t("deviation.tagNone")
+                        : desvio.tag}
               </span>
             )}
 
             {!desvio.tag && !isCompleted && (
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => onTag?.("UNRELATED")}
-                  className="px-2 py-1 bg-secondary-container text-on-secondary-container rounded-full text-label-sm hover:opacity-80 transition-opacity"
+                  className="px-2.5 py-1 bg-secondary-container text-on-secondary-container rounded-full text-label-sm hover:opacity-80 transition-opacity cursor-pointer"
                 >
                   {language === "en" ? "Mark Unrelated" : "Fora do Escopo"}
                 </button>
@@ -81,14 +90,16 @@ export const DesvioCard: React.FC<DesvioCardProps> = ({
         {/* Actions */}
         {onDelete && (
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
+            aria-label={language === "en" ? "Delete" : "Deletar"}
             title={language === "en" ? "Delete" : "Deletar"}
-            className="p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors flex-shrink-0"
+            className="w-9 h-9 inline-flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg transition-colors flex-shrink-0 cursor-pointer"
           >
-            <Trash2 size={18} />
+            <Trash2 size={18} aria-hidden="true" />
           </button>
         )}
       </div>

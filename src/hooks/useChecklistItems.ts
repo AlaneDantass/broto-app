@@ -107,6 +107,27 @@ export const useChecklistItems = (taskId?: string) => {
     await fetchItems();
   };
 
+  const updateItem = async (id: string, texto: string) => {
+    const trimmed = texto.trim();
+    if (!trimmed) return;
+
+    const previous = items;
+    setItems(prev => prev.map(i => (i.id === id ? { ...i, texto: trimmed } : i)));
+
+    const { error: err } = await supabase
+      .from("checklist_items")
+      .update({ texto: trimmed })
+      .eq("id", id)
+      .eq("usuario_id", user?.id);
+
+    if (err) {
+      setItems(previous);
+      throw err;
+    }
+
+    await fetchItems();
+  };
+
   const deleteItem = async (id: string) => {
     const { error: err } = await supabase
       .from("checklist_items")
@@ -132,6 +153,7 @@ export const useChecklistItems = (taskId?: string) => {
     error,
     addItem,
     toggleItem,
+    updateItem,
     deleteItem,
     getProgress,
   };

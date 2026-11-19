@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { useFutureIdeas } from "../hooks/useFutureIdeas";
-import { IdeiaCard, Card, ConfirmModal, SkeletonLoader, GridContainer } from "../components";
+import { IdeiaCard, ConfirmModal, SkeletonLoader, GridContainer, ErrorState } from "../components";
 import { IdeiaModal } from "../components/IdeiaModal";
 import type { IdeiaFutura } from "../types/database";
 import { useLanguage } from "../contexts/LanguageContext";
 
 export const IdeiasPage: React.FC = () => {
   const { t } = useLanguage();
-  const { ideias, loading, error, createIdeia, updateIdeia, deleteIdeia } =
+  const { ideias, loading, error, createIdeia, updateIdeia, deleteIdeia, refetch } =
     useFutureIdeas();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedIdeia, setSelectedIdeia] = useState<IdeiaFutura | undefined>();
@@ -63,8 +63,8 @@ export const IdeiasPage: React.FC = () => {
   return (
     <div className="space-y-6 md:space-y-8 pb-16">
       {/* Header */}
-      <div>
-        <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface mb-1 md:mb-2 font-playfair">
+      <div className="md:pr-14">
+        <h1 className="text-headline-lg-mobile md:text-headline-lg text-on-surface mb-1 md:mb-2 font-sans font-bold">
           {t("ideas.title")}
         </h1>
         <p className="text-body-sm md:text-body-md text-on-surface-variant">
@@ -73,11 +73,7 @@ export const IdeiasPage: React.FC = () => {
       </div>
 
       {/* Error */}
-      {error && (
-        <Card>
-          <p className="text-body-md text-error">{error}</p>
-        </Card>
-      )}
+      {error && <ErrorState error={error} onRetry={refetch} />}
 
       <GridContainer className="space-y-6">
         {/* Create Button */}
@@ -91,7 +87,7 @@ export const IdeiasPage: React.FC = () => {
         {/* Grid de Ideias */}
         {ideias.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-headline-sm text-on-surface mb-4 font-playfair">
+            <p className="text-headline-sm text-on-surface mb-4 font-sans font-bold">
               {t("ideas.noIdeas")}
             </p>
             <p className="text-body-md text-on-surface-variant">
