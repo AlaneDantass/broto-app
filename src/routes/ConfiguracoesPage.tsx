@@ -6,6 +6,7 @@ import { SettingsSection } from "../components/SettingsSection";
 import { Clock, Brain, Sliders, Zap, Target, Hash, Puzzle, BookOpen, RefreshCw, Info, Globe, Calendar, CheckCircle2, Loader2, Unlink, Ear, Volume2, Bell, Palette, Minimize2, Type } from "lucide-react";
 import { useLanguage, type Language } from "../contexts/LanguageContext";
 import { PomodoroBackgroundSettings } from "../components/PomodoroBackgroundSettings";
+import { McpTokensSection } from "../components/McpTokensSection";
 
 export const ConfiguracoesPage: React.FC = () => {
   const { config, loading, error, updateConfig, refetch } = useConfiguracoes();
@@ -819,6 +820,9 @@ export const ConfiguracoesPage: React.FC = () => {
           </div>
         )}
       </SettingsSection>
+
+      {/* Acesso por IA / Plugin (MCP) */}
+      <McpTokensSection />
 
       {/* Info */}
       <Card>
