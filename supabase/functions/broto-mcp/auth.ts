@@ -26,10 +26,6 @@ export function extractRawToken(req: Request): string | null {
   const headerToken = req.headers.get("x-broto-token")?.trim();
   if (headerToken) return headerToken;
 
-  const url = new URL(req.url);
-  const queryToken = url.searchParams.get("token")?.trim();
-  if (queryToken) return queryToken;
-
   return null;
 }
 
@@ -47,13 +43,17 @@ export async function authenticateBrotoToken(
   const tokenHash = await sha256Hex(rawToken);
   const { data, error } = await supabase
     .from("broto_api_tokens")
-    .select("id, usuario_id, revogado_em")
+    .select("id, usuario_id, revogado_em, expira_em")
     .eq("token_hash", tokenHash)
     .is("revogado_em", null)
     .maybeSingle();
 
   if (error || !data) {
     throw new AuthError("Token do Broto inválido ou revogado.");
+  }
+
+  if (data.expira_em && new Date(data.expira_em as string).getTime() <= Date.now()) {
+    throw new AuthError("Token do Broto expirado. Gere um novo token em Configurações.");
   }
 
   // Atualiza último uso de forma não bloqueante
