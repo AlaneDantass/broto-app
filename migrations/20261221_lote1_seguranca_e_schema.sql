@@ -402,3 +402,47 @@ $$;
 
 REVOKE ALL ON FUNCTION public.revoke_broto_api_token(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.revoke_broto_api_token(UUID) TO authenticated;
+
+-- ============================================================================
+-- BLOCO 1.4: Hardening do bucket avatars (limites, MIME e isolamento por pasta)
+-- ============================================================================
+
+UPDATE storage.buckets
+SET
+  file_size_limit = 5242880,
+  allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+WHERE id = 'avatars';
+
+DROP POLICY IF EXISTS "Usuários podem fazer upload de avatares" ON storage.objects;
+CREATE POLICY "Usuários podem fazer upload de avatares"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'avatars'
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+DROP POLICY IF EXISTS "Usuários podem atualizar seus avatares" ON storage.objects;
+CREATE POLICY "Usuários podem atualizar seus avatares"
+ON storage.objects FOR UPDATE
+TO authenticated
+USING (
+  bucket_id = 'avatars'
+  AND owner = (select auth.uid())
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+)
+WITH CHECK (
+  bucket_id = 'avatars'
+  AND owner = (select auth.uid())
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+DROP POLICY IF EXISTS "Usuários podem deletar seus avatares" ON storage.objects;
+CREATE POLICY "Usuários podem deletar seus avatares"
+ON storage.objects FOR DELETE
+TO authenticated
+USING (
+  bucket_id = 'avatars'
+  AND owner = (select auth.uid())
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+);
