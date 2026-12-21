@@ -1,0 +1,294 @@
+-- Migration Lote 1 (Segurança, Schema, RLS, OAuth, MCP e Storage)
+-- Idempotente: segura para reexecução em bancos existentes sem apagar dados do usuário.
+
+-- ============================================================================
+-- BLOCO 1.1: Schema faltante, triggers com search_path fixo e RLS de tabelas filhas
+-- ============================================================================
+
+-- 1.1.1 Colunas faltantes consolidadas
+ALTER TABLE public.integracoes_google_agenda
+  ADD COLUMN IF NOT EXISTS email_google TEXT;
+
+ALTER TABLE public.configuracoes_usuario
+  ADD COLUMN IF NOT EXISTS inicio_automatico_pausa_ativo BOOLEAN DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS modo_preto_branco_ativo BOOLEAN DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS fundo_pomodoro_tipo TEXT DEFAULT 'padrao',
+  ADD COLUMN IF NOT EXISTS fundo_pomodoro_cor TEXT,
+  ADD COLUMN IF NOT EXISTS tamanho_fonte TEXT DEFAULT 'normal';
+
+ALTER TABLE public.blocos_do_dia
+  ADD COLUMN IF NOT EXISTS concluido BOOLEAN DEFAULT FALSE;
+
+-- Constraints CHECK idempotentes em configuracoes_usuario
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'configuracoes_fundo_pomodoro_tipo_check'
+      AND conrelid = 'public.configuracoes_usuario'::regclass
+  ) THEN
+    ALTER TABLE public.configuracoes_usuario
+      ADD CONSTRAINT configuracoes_fundo_pomodoro_tipo_check
+      CHECK (fundo_pomodoro_tipo IN ('padrao', 'cor', 'imagem') OR fundo_pomodoro_tipo IS NULL);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'configuracoes_tamanho_fonte_check'
+      AND conrelid = 'public.configuracoes_usuario'::regclass
+  ) THEN
+    ALTER TABLE public.configuracoes_usuario
+      ADD CONSTRAINT configuracoes_tamanho_fonte_check
+      CHECK (tamanho_fonte IN ('normal', 'grande', 'extra_grande') OR tamanho_fonte IS NULL);
+  END IF;
+END $$;
+
+-- 1.1.2 Unificar handle_new_user() e fixar SET search_path = public nas funções trigger
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.perfis_usuario (id)
+  VALUES (NEW.id)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.configuracoes_usuario (usuario_id)
+  VALUES (NEW.id)
+  ON CONFLICT (usuario_id) DO NOTHING;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_user();
+
+CREATE OR REPLACE FUNCTION public.atualiza_timestamp_perfil()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  NEW.atualizado_em = NOW();
+  RETURN NEW;
+END;
+$$;
+
+-- 1.1.3 Reforçar WITH CHECK de INSERT/UPDATE em tabelas filhas validando posse do pai
+-- tasks (bloco_id opcional)
+DROP POLICY IF EXISTS "Users can insert their own tasks" ON public.tasks;
+CREATE POLICY "Users can insert their own tasks"
+  ON public.tasks FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND (
+      bloco_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.blocos b
+        WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update their own tasks" ON public.tasks;
+CREATE POLICY "Users can update their own tasks"
+  ON public.tasks FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND (
+      bloco_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.blocos b
+        WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+      )
+    )
+  );
+
+-- checklist_items (task_id obrigatório)
+DROP POLICY IF EXISTS "Users can insert their own checklist items" ON public.checklist_items;
+CREATE POLICY "Users can insert their own checklist items"
+  ON public.checklist_items FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.tasks t
+      WHERE t.id = task_id AND t.usuario_id = (select auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update their own checklist items" ON public.checklist_items;
+CREATE POLICY "Users can update their own checklist items"
+  ON public.checklist_items FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.tasks t
+      WHERE t.id = task_id AND t.usuario_id = (select auth.uid())
+    )
+  );
+
+-- anotacoes (bloco_id obrigatório)
+DROP POLICY IF EXISTS "Users can insert their own anotacoes" ON public.anotacoes;
+CREATE POLICY "Users can insert their own anotacoes"
+  ON public.anotacoes FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update their own anotacoes" ON public.anotacoes;
+CREATE POLICY "Users can update their own anotacoes"
+  ON public.anotacoes FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+-- links_bloco (bloco_id obrigatório)
+DROP POLICY IF EXISTS "Users can insert their own links_bloco" ON public.links_bloco;
+CREATE POLICY "Users can insert their own links_bloco"
+  ON public.links_bloco FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update their own links_bloco" ON public.links_bloco;
+CREATE POLICY "Users can update their own links_bloco"
+  ON public.links_bloco FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+-- blocos_do_dia (bloco_id obrigatório)
+DROP POLICY IF EXISTS "Users can insert own blocos_do_dia" ON public.blocos_do_dia;
+CREATE POLICY "Users can insert own blocos_do_dia"
+  ON public.blocos_do_dia FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update own blocos_do_dia" ON public.blocos_do_dia;
+CREATE POLICY "Users can update own blocos_do_dia"
+  ON public.blocos_do_dia FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+-- datas_importantes (bloco_id obrigatório)
+DROP POLICY IF EXISTS "Users can insert own datas_importantes" ON public.datas_importantes;
+CREATE POLICY "Users can insert own datas_importantes"
+  ON public.datas_importantes FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update own datas_importantes" ON public.datas_importantes;
+CREATE POLICY "Users can update own datas_importantes"
+  ON public.datas_importantes FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND EXISTS (
+      SELECT 1 FROM public.blocos b
+      WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+    )
+  );
+
+-- desvios (origem_task_id opcional)
+DROP POLICY IF EXISTS "Users can insert their own desvios" ON public.desvios;
+CREATE POLICY "Users can insert their own desvios"
+  ON public.desvios FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND (
+      origem_task_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.tasks t
+        WHERE t.id = origem_task_id AND t.usuario_id = (select auth.uid())
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update their own desvios" ON public.desvios;
+CREATE POLICY "Users can update their own desvios"
+  ON public.desvios FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND (
+      origem_task_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.tasks t
+        WHERE t.id = origem_task_id AND t.usuario_id = (select auth.uid())
+      )
+    )
+  );
+
+-- eventos_calendario (bloco_id opcional)
+DROP POLICY IF EXISTS "Users can insert their own eventos_calendario" ON public.eventos_calendario;
+CREATE POLICY "Users can insert their own eventos_calendario"
+  ON public.eventos_calendario FOR INSERT
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND (
+      bloco_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.blocos b
+        WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update their own eventos_calendario" ON public.eventos_calendario;
+CREATE POLICY "Users can update their own eventos_calendario"
+  ON public.eventos_calendario FOR UPDATE
+  USING ((select auth.uid()) = usuario_id)
+  WITH CHECK (
+    (select auth.uid()) = usuario_id
+    AND (
+      bloco_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.blocos b
+        WHERE b.id = bloco_id AND b.usuario_id = (select auth.uid())
+      )
+    )
+  );
