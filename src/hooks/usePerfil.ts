@@ -9,6 +9,14 @@ import {
   subscribeCacheKey,
 } from "../utils/hookCache";
 
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_MIME_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
 export function usePerfil() {
   const { user } = useAuth();
   const cacheKey = user ? `perfil:${user.id}` : null;
@@ -117,12 +125,25 @@ export function usePerfil() {
   const updateAvatar = async (file: File) => {
     if (!user) return;
 
-    const fileExt = file.name.split(".").pop();
-    const filePath = `${user.id}-${Math.random()}.${fileExt}`;
+    const ext = ALLOWED_AVATAR_MIME_EXT[file.type];
+    if (!ext) {
+      throw new Error(
+        "Formato de imagem não permitido. Use JPEG, PNG, WebP ou GIF."
+      );
+    }
+
+    if (file.size > MAX_AVATAR_BYTES) {
+      throw new Error("A imagem deve ter no máximo 5 MB.");
+    }
+
+    const filePath = `${user.id}/${crypto.randomUUID()}.${ext}`;
 
     const { error: uploadError } = await supabase.storage
       .from("avatars")
-      .upload(filePath, file);
+      .upload(filePath, file, {
+        contentType: file.type,
+        upsert: false,
+      });
 
     if (uploadError) {
       throw uploadError;
