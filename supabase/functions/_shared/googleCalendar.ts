@@ -2,6 +2,14 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_CALENDAR_API = "https://www.googleapis.com/calendar/v3";
+const GOOGLE_EVENT_ID_REGEX = /^[a-zA-Z0-9_-]{1,1024}$/;
+
+function validateGoogleEventId(googleEventId: string): string {
+  if (!GOOGLE_EVENT_ID_REGEX.test(googleEventId)) {
+    throw new Error("google_event_id inválido");
+  }
+  return encodeURIComponent(googleEventId);
+}
 
 export interface EventoBroto {
   id: string;
@@ -240,11 +248,12 @@ export async function syncUpdateToGoogle(
   if (!evento.google_event_id) {
     throw new Error("google_event_id ausente");
   }
+  const safeEventId = validateGoogleEventId(evento.google_event_id);
   const accessToken = await getValidAccessToken(supabase, usuarioId);
   const googleEvent = toGoogleEvent(evento);
 
   const res = await fetch(
-    `${GOOGLE_CALENDAR_API}/calendars/primary/events/${evento.google_event_id}`,
+    `${GOOGLE_CALENDAR_API}/calendars/primary/events/${safeEventId}`,
     {
       method: "PATCH",
       headers: {
@@ -274,10 +283,11 @@ export async function syncDeleteToGoogle(
   googleEventId: string
 ): Promise<void> {
   if (!googleEventId) throw new Error("google_event_id ausente");
+  const safeEventId = validateGoogleEventId(googleEventId);
   const accessToken = await getValidAccessToken(supabase, usuarioId);
 
   const res = await fetch(
-    `${GOOGLE_CALENDAR_API}/calendars/primary/events/${googleEventId}`,
+    `${GOOGLE_CALENDAR_API}/calendars/primary/events/${safeEventId}`,
     {
       method: "DELETE",
       headers: { Authorization: `Bearer ${accessToken}` },

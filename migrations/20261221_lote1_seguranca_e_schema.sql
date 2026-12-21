@@ -292,3 +292,73 @@ CREATE POLICY "Users can update their own eventos_calendario"
       )
     )
   );
+
+-- ============================================================================
+-- BLOCO 1.2: Google OAuth state, proteção de tokens e RPC de status
+-- ============================================================================
+
+-- 1.2.1 Tabela de nonces OAuth de uso único (acesso exclusivo via service_role)
+CREATE TABLE IF NOT EXISTS public.oauth_states (
+  nonce TEXT PRIMARY KEY,
+  usuario_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_oauth_states_expires_at
+  ON public.oauth_states(expires_at);
+
+ALTER TABLE public.oauth_states ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.oauth_states FROM PUBLIC, anon, authenticated;
+
+-- 1.2.2 Remover integracoes_google_agenda do Realtime de forma idempotente
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'integracoes_google_agenda'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime DROP TABLE public.integracoes_google_agenda;
+  END IF;
+END $$;
+
+-- 1.2.3 Revogar acesso direto do cliente aos tokens em integracoes_google_agenda
+DROP POLICY IF EXISTS "Users can view their own integracoes_google_agenda" ON public.integracoes_google_agenda;
+DROP POLICY IF EXISTS "Users can insert their own integracoes_google_agenda" ON public.integracoes_google_agenda;
+DROP POLICY IF EXISTS "Users can update their own integracoes_google_agenda" ON public.integracoes_google_agenda;
+DROP POLICY IF EXISTS "Users can delete their own integracoes_google_agenda" ON public.integracoes_google_agenda;
+
+REVOKE ALL ON TABLE public.integracoes_google_agenda FROM PUBLIC, anon, authenticated;
+
+-- 1.2.4 RPC segura para leitura apenas de metadados da integração Google Agenda
+CREATE OR REPLACE FUNCTION public.get_my_google_agenda_status()
+RETURNS TABLE (
+  id UUID,
+  usuario_id UUID,
+  email_google TEXT,
+  calendario_google_id TEXT,
+  conectado_em TIMESTAMPTZ,
+  ativo BOOLEAN
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    i.id,
+    i.usuario_id,
+    i.email_google,
+    i.calendario_google_id,
+    i.conectado_em,
+    i.ativo
+  FROM public.integracoes_google_agenda i
+  WHERE i.usuario_id = auth.uid()
+    AND i.ativo = true
+  LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_my_google_agenda_status() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_google_agenda_status() TO authenticated;

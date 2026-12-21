@@ -7,10 +7,10 @@ import {
   getCachedData,
   setCachedData,
   subscribeCacheKey,
-  subscribeSharedRealtime,
 } from "../utils/hookCache";
 
 const SYNC_FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/google-calendar-sync`;
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 interface UseGoogleAgendaReturn {
   integrado: boolean;
@@ -26,7 +26,7 @@ interface UseGoogleAgendaReturn {
 
 /**
  * Hook responsável pelo estado da integração com Google Agenda.
- * Os tokens nunca chegam ao cliente — ficam apenas no servidor Supabase.
+ * Os tokens ficam isolados no servidor Supabase e nunca chegam ao cliente.
  */
 export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
   const { user } = useAuth();
@@ -41,6 +41,24 @@ export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
   const [conectando, setConectando] = useState(false);
   const [desconectando, setDesconectando] = useState(false);
 
+  const callSync = useCallback(
+    async (body: Record<string, unknown>): Promise<Response> => {
+      const session = await supabase.auth.getSession();
+      const accessToken = session.data.session?.access_token;
+      if (!accessToken) throw new Error("Sessão inválida");
+
+      return fetch(SYNC_FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    },
+    []
+  );
+
   const fetchIntegracao = useCallback(
     async (force = false) => {
       if (!user || !cacheKey) {
@@ -51,14 +69,10 @@ export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
         const result = await dedupFetch<IntegracaoGoogleAgenda | null>(
           cacheKey,
           async () => {
-            const { data } = await supabase
-              .from("integracoes_google_agenda")
-              .select("id, usuario_id, email_google, calendario_google_id, conectado_em, ativo")
-              .eq("usuario_id", user.id)
-              .eq("ativo", true)
-              .maybeSingle();
-
-            return (data as IntegracaoGoogleAgenda | null) ?? null;
+            const { data, error } = await supabase.rpc("get_my_google_agenda_status");
+            if (error) throw error;
+            const row = Array.isArray(data) ? data[0] : data;
+            return (row as IntegracaoGoogleAgenda | null) ?? null;
           },
           { force, staleTimeMs: 30_000 }
         );
@@ -86,25 +100,19 @@ export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
       if (updated !== undefined) setIntegracao(updated);
     });
 
-    const unsubRealtime = subscribeSharedRealtime(
-      "integracoes_google_agenda",
-      user.id,
-      () => {
-        void fetchIntegracao(true);
-      }
-    );
-
     const handleWindowFocus = () => {
       void fetchIntegracao(true);
     };
     window.addEventListener("focus", handleWindowFocus);
 
+    let cancelled = false;
     let unlistenFn: (() => void) | undefined;
 
     const setupDeepLinkListener = async () => {
+      if (!isTauri) return;
       try {
         const { onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
-        unlistenFn = await onOpenUrl((urls: string[]) => {
+        const unlisten = await onOpenUrl((urls: string[]) => {
           for (const url of urls) {
             if (url.startsWith("broto://oauth-success")) {
               setConectando(false);
@@ -117,16 +125,21 @@ export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
             }
           }
         });
-      } catch {
-        // Fora do Tauri (dev browser) — ignorar silenciosamente
+        if (cancelled) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      } catch (err) {
+        console.error("useGoogleAgenda: falha ao registrar deep link OAuth", err);
       }
     };
 
-    setupDeepLinkListener();
+    void setupDeepLinkListener();
 
     return () => {
+      cancelled = true;
       unsubCache();
-      unsubRealtime();
       window.removeEventListener("focus", handleWindowFocus);
       if (unlistenFn) unlistenFn();
     };
@@ -136,43 +149,35 @@ export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
     if (!user) return;
     setConectando(true);
     try {
-      const session = await supabase.auth.getSession();
-      const accessToken = session.data.session?.access_token;
-      if (!accessToken) throw new Error("Sessão inválida");
-
-      const res = await fetch(SYNC_FUNCTION_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: "get_oauth_url" }),
-      });
-
+      const res = await callSync({ action: "get_oauth_url" });
       if (!res.ok) throw new Error("Erro ao obter URL OAuth");
       const { url } = await res.json();
 
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const opener = await import("@tauri-apps/plugin-opener" as any);
-        await opener.open(url);
-      } catch {
-        window.open(url, "_blank");
+      if (isTauri) {
+        const { openUrl } = await import("@tauri-apps/plugin-opener");
+        await openUrl(url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
       }
     } catch (err) {
       console.error("useGoogleAgenda: erro ao conectar", err);
       setConectando(false);
     }
-  }, [user]);
+  }, [user, callSync]);
 
   const desconectar = useCallback(async () => {
     if (!user || !cacheKey) return;
     setDesconectando(true);
     try {
-      await supabase
-        .from("integracoes_google_agenda")
-        .delete()
-        .eq("usuario_id", user.id);
+      const res = await callSync({ action: "disconnect" });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(
+          typeof errBody?.error === "string"
+            ? errBody.error
+            : "Erro ao desconectar Google Agenda"
+        );
+      }
       setCachedData(cacheKey, null);
       setIntegracao(null);
     } catch (err) {
@@ -180,25 +185,7 @@ export const useGoogleAgenda = (): UseGoogleAgendaReturn => {
     } finally {
       setDesconectando(false);
     }
-  }, [user, cacheKey]);
-
-  const callSync = useCallback(
-    async (body: Record<string, unknown>): Promise<Response> => {
-      const session = await supabase.auth.getSession();
-      const accessToken = session.data.session?.access_token;
-      if (!accessToken) throw new Error("Sessão inválida");
-
-      return fetch(SYNC_FUNCTION_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-    },
-    []
-  );
+  }, [user, cacheKey, callSync]);
 
   return {
     integrado: !!integracao,
