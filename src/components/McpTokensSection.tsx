@@ -9,12 +9,11 @@ export const McpTokensSection: React.FC = () => {
   const [nomeToken, setNomeToken] = useState("Antigravity");
   const [novoTokenGerado, setNovoTokenGerado] = useState<string | null>(null);
   const [copiadoTipo, setCopiadoTipo] = useState<"token" | "config" | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
 
   const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-  const mcpUrl = novoTokenGerado
-    ? `${supabaseUrl}/functions/v1/broto-mcp?token=${novoTokenGerado}`
-    : "";
+  const mcpUrl = `${supabaseUrl}/functions/v1/broto-mcp`;
 
   const mcpConfigJson = novoTokenGerado
     ? JSON.stringify(
@@ -22,6 +21,9 @@ export const McpTokensSection: React.FC = () => {
           mcpServers: {
             broto: {
               url: mcpUrl,
+              headers: {
+                Authorization: `Bearer ${novoTokenGerado}`,
+              },
             },
           },
         },
@@ -35,18 +37,20 @@ export const McpTokensSection: React.FC = () => {
     try {
       const raw = await createToken(nomeToken);
       setNovoTokenGerado(raw);
-    } catch {
-      // erro já tratado pelo hook
+    } catch (err) {
+      console.error("McpTokensSection: falha ao gerar token MCP", err);
     }
   };
 
   const handleCopy = async (texto: string, tipo: "token" | "config") => {
     try {
+      setCopyError(null);
       await navigator.clipboard.writeText(texto);
       setCopiadoTipo(tipo);
       setTimeout(() => setCopiadoTipo(null), 2000);
-    } catch {
-      // fallback silencioso caso clipboard esteja bloqueado
+    } catch (err) {
+      console.error("McpTokensSection: falha ao copiar para área de transferência", err);
+      setCopyError("Não foi possível copiar automaticamente. Copie o valor manualmente.");
     }
   };
 
@@ -81,16 +85,16 @@ export const McpTokensSection: React.FC = () => {
           </button>
         </form>
 
-        {error && (
+        {(error || copyError) && (
           <p className="text-body-sm text-error bg-error-container/30 px-3 py-2 rounded-lg border border-error/20">
-            {error}
+            {error || copyError}
           </p>
         )}
 
         {novoTokenGerado && (
           <div className="p-4 bg-surface-container rounded-lg border border-primary/30 space-y-3">
             <p className="text-label-md text-on-surface font-semibold">
-              Copie agora — este token não será mostrado novamente:
+              Copie agora: este token não será mostrado novamente.
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded text-body-sm text-on-surface break-all">
@@ -152,6 +156,9 @@ export const McpTokensSection: React.FC = () => {
                     {token.ultimo_uso_em
                       ? ` · Último uso em ${new Date(token.ultimo_uso_em).toLocaleDateString("pt-BR")}`
                       : " · Nunca usado"}
+                    {token.expira_em
+                      ? ` · Expira em ${new Date(token.expira_em).toLocaleDateString("pt-BR")}`
+                      : ""}
                   </p>
                 </div>
 

@@ -362,3 +362,43 @@ $$;
 
 REVOKE ALL ON FUNCTION public.get_my_google_agenda_status() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_google_agenda_status() TO authenticated;
+
+-- ============================================================================
+-- BLOCO 1.3: Expiração e revogação irreversível em broto_api_tokens (MCP)
+-- ============================================================================
+
+ALTER TABLE public.broto_api_tokens
+  ADD COLUMN IF NOT EXISTS expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '90 days');
+
+UPDATE public.broto_api_tokens
+SET expira_em = NOW() + INTERVAL '90 days'
+WHERE expira_em IS NULL
+  AND revogado_em IS NULL;
+
+-- Impede UPDATE livre pelo cliente (evita reativação de tokens revogados ou extensão de expiração)
+DROP POLICY IF EXISTS "Users can update their own broto_api_tokens" ON public.broto_api_tokens;
+REVOKE UPDATE ON TABLE public.broto_api_tokens FROM anon, authenticated;
+
+-- Revogação irreversível via RPC
+CREATE OR REPLACE FUNCTION public.revoke_broto_api_token(p_token_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_updated INTEGER;
+BEGIN
+  UPDATE public.broto_api_tokens
+  SET revogado_em = NOW()
+  WHERE id = p_token_id
+    AND usuario_id = auth.uid()
+    AND revogado_em IS NULL;
+
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  RETURN v_updated > 0;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.revoke_broto_api_token(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.revoke_broto_api_token(UUID) TO authenticated;

@@ -3,6 +3,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authenticateBrotoToken, AuthError } from "./auth.ts";
 import { executeTool, TOOL_DEFINITIONS } from "./tools.ts";
 
+const MAX_BATCH_SIZE = 20;
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -128,10 +130,8 @@ Deno.serve(async (req: Request) => {
 
   if (req.method === "GET") {
     return jsonHttp({
+      status: "ok",
       name: "broto-mcp",
-      version: "1.0.0",
-      protocol: "2025-03-26",
-      toolsCount: TOOL_DEFINITIONS.length,
     });
   }
 
@@ -172,6 +172,20 @@ Deno.serve(async (req: Request) => {
   }
 
   if (Array.isArray(payload)) {
+    if (payload.length > MAX_BATCH_SIZE) {
+      return jsonHttp(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32600,
+            message: `Batch JSON-RPC excede o limite máximo de ${MAX_BATCH_SIZE} mensagens.`,
+          },
+        },
+        413
+      );
+    }
+
     const responses = (
       await Promise.all(
         payload.map((item) => handleRpcMessage(item as JsonRpcRequest, supabaseService, usuarioId))
