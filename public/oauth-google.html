@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <title>Google Agenda | Broto</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fcfae2;
+      color: #1c1c0e;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    main {
+      max-width: 440px;
+      width: 100%;
+      box-sizing: border-box;
+      background: #f7f5dc;
+      border: 1px solid #c4c8bf;
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+      line-height: 1.6;
+    }
+    h1 { margin: 0 0 12px; font-size: 22px; color: #375b32; }
+    h1.error { color: #ba1a1a; }
+    p { margin: 0 0 20px; color: #434842; font-size: 15px; }
+    a { color: #375b32; font-size: 14px; }
+    a.button {
+      display: block;
+      background: #536347;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+    a.button:hover { background: #435138; }
+    a:focus-visible { outline: 3px solid #1c1c0e; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Retorno do Google Agenda</h1>
+    <p id="message">Volte ao Broto para conferir a conexão.</p>
+    <a id="back" class="button" href="broto://">Voltar ao Broto</a>
+    <a href="/">Abrir o Broto no navegador</a>
+    <noscript><p>Ative o JavaScript para ver o resultado da conexão.</p></noscript>
+  </main>
+  <script>
+    // Somente textos fixos desta lista vão para a tela. Manter em sincronia com
+    // supabase/functions/google-oauth-callback/index.ts.
+    const ERRORS = new Map([
+      ["access_denied", "Acesso negado na conta Google."],
+      ["invalid_request", "Solicitação de autorização inválida."],
+      ["unauthorized_client", "Cliente OAuth não autorizado."],
+      ["server_error", "O Google encontrou um erro temporário."],
+      ["temporarily_unavailable", "Serviço do Google temporariamente indisponível."],
+      ["oauth_error", "Autorização não concluída pelo Google."],
+      ["invalid_state", "Parâmetros de autorização inválidos ou ausentes."],
+      ["expired_or_invalid_state", "Este link de autorização já foi usado ou expirou."],
+      ["token_exchange_failed", "Não foi possível validar o código do Google."],
+      ["missing_tokens", "O Google não retornou os tokens necessários."],
+      ["db_error", "Não foi possível salvar a conexão."],
+      ["unexpected_error", "Ocorreu um erro inesperado ao conectar o Google Agenda."],
+    ]);
+
+    const params = new URLSearchParams(window.location.search);
+    const ok = params.get("status") === "success";
+    const requested = params.get("error");
+    const code = ERRORS.has(requested) ? requested : "oauth_error";
+    const deepLink = ok ? "broto://oauth-success" : "broto://oauth-error?error=" + code;
+
+    const title = document.getElementById("title");
+    title.textContent = ok ? "Google Agenda conectado" : "Não foi possível conectar";
+    title.classList.toggle("error", !ok);
+    document.title = title.textContent + " | Broto";
+    document.getElementById("message").textContent = ok
+      ? "Você já pode fechar esta aba e voltar ao Broto."
+      : ERRORS.get(code) + " Volte ao Broto e tente novamente.";
+    document.getElementById("back").href = deepLink;
+
+    // iframe oculto: tenta abrir o app desktop sem tirar o usuário desta página.
+    const iframe = document.createElement("iframe");
+    iframe.hidden = true;
+    iframe.src = deepLink;
+    document.body.appendChild(iframe);
+  </script>
+</body>
+</html>
