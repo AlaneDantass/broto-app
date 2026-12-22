@@ -67,11 +67,7 @@ export const useApiTokens = () => {
   }, [user, loadTokens]);
 
   useEffect(() => {
-    if (!user) {
-      setTokens([]);
-      setLoading(false);
-      return;
-    }
+    if (!user) return;
     let active = true;
     loadTokens(user.id)
       .then((rows) => {
@@ -137,8 +133,8 @@ export const useApiTokens = () => {
   };
 
   return {
-    tokens,
-    loading,
+    tokens: user ? tokens : [],
+    loading: user ? loading : false,
     creating,
     revokingId,
     error,
