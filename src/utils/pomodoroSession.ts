@@ -51,6 +51,13 @@ const queuePending = (pending: PendingCount[], item: PendingCount): PendingCount
   ];
 };
 
+/** Tarefa apagada: encerra o cronômetro dela e não tenta mais gravar. */
+export const dropTask = (store: PomodoroStore, taskId: string): PomodoroStore => ({
+  ...store,
+  pending: store.pending.filter((entry) => entry.taskId !== taskId),
+  session: store.session?.taskId === taskId ? null : store.session,
+});
+
 /** O banco já tem `saved`: tira a pendência coberta e alinha a sessão da mesma tarefa. */
 export const confirmPending = (
   store: PomodoroStore,
