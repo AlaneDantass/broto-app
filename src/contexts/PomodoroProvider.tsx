@@ -240,8 +240,13 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           onCompleteError={setCompleteRetry}
         />
       )}
+      {/* Na tela cheia, os avisos ficam abaixo dos botões do topo e acima do tempo. */}
       {showUi && (
-        <div className="fixed top-3 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[10000] flex flex-col gap-2">
+        <div
+          className={`fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[10000] flex flex-col gap-2 ${
+            session && !session.isMinimized ? "top-20 max-h-[calc(50vh-9rem)] overflow-y-auto" : "top-3"
+          }`}
+        >
           {saveFailed && pending.length > 0 && (
             <PomodoroAlert
               onAction={() => {
