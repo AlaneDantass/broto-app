@@ -79,21 +79,48 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const { blocos: hookBlocos } = useBlocos();
   const blocos = blocosProp ?? hookBlocos;
 
-  // No celular o menu abre para cima (ou se ajusta) quando não cabe acima da barra de baixo.
+  // O menu é fixo para não ser cortado por áreas com rolagem, e acompanha o gatilho a cada quadro.
   React.useLayoutEffect(() => {
-    const menu = menuRef.current;
-    const trigger = menuTriggerRef.current;
-    if (!menu || !trigger || !window.matchMedia("(max-width: 767px)").matches) return;
-    menu.style.transform = "";
-    const box = menu.getBoundingClientRect();
-    const main = document.getElementById("main-content")?.getBoundingClientRect();
-    const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
-    const min = Math.max(main?.top ?? 0, 0) + 8;
-    const max = Math.min(main?.bottom ?? window.innerHeight, nav?.top ?? window.innerHeight) - 8;
-    if (box.bottom <= max) return;
-    const above = trigger.getBoundingClientRect().top - 4 - box.height;
-    const top = above >= min ? above : Math.max(min, max - box.height);
-    menu.style.transform = `translateY(${top - box.top}px)`;
+    if (!showMoveMenu) return;
+    let frame = 0;
+    let last = "";
+    const place = () => {
+      frame = requestAnimationFrame(place);
+      const menu = menuRef.current;
+      const trigger = menuTriggerRef.current;
+      if (!menu || !trigger) return;
+      const anchor = trigger.getBoundingClientRect();
+      const key = `${anchor.top},${anchor.left},${window.innerWidth},${window.innerHeight}`;
+      if (key === last) return;
+      const main = document.getElementById("main-content")?.getBoundingClientRect();
+      const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
+      const top = Math.max(main?.top ?? 0, 0);
+      const bottom = Math.min(
+        main?.bottom ?? window.innerHeight,
+        nav?.height ? nav.top : window.innerHeight,
+        window.innerHeight
+      );
+      // Gatilho saiu da tela depois de aberto: fecha em vez de deixar o menu solto.
+      if (last && (anchor.bottom <= top || anchor.top >= bottom)) {
+        if (menu.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+        setShowMoveMenu(false);
+        return;
+      }
+      last = key;
+      const scrolled = menu.scrollTop;
+      menu.style.maxHeight = `${bottom - top - 16}px`;
+      const height = menu.offsetHeight;
+      let y = anchor.bottom + 4;
+      if (y + height > bottom) {
+        const above = anchor.top - 4 - height;
+        y = above >= top + 8 ? above : Math.max(top + 8, bottom - 8 - height);
+      }
+      menu.style.top = `${y}px`;
+      menu.style.left = `${Math.max(8, anchor.right - menu.offsetWidth)}px`;
+      menu.scrollTop = scrolled;
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
   }, [showMoveMenu, blocos.length]);
 
   // O número exibido vem da tarefa: se a gravação falhar, continua o valor salvo.
@@ -136,7 +163,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
     <div
       ref={cardRef}
       className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
-        isCompleted ? (showMoveMenu ? "max-md:transition-none md:opacity-60" : "opacity-60") : ""
+        isCompleted ? (showMoveMenu ? "max-xl:transition-none xl:opacity-60" : "opacity-60") : ""
       }`}
     >
       {/* Header */}
@@ -347,7 +374,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
             {showMoveMenu && (
               <>
                 <div
-                  className="fixed inset-0 z-50 md:z-10"
+                  className="fixed inset-0 z-50"
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowMoveMenu(false);
@@ -355,7 +382,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                 />
                 <div
                   ref={menuRef}
-                  className="absolute right-0 top-full mt-1 w-56 bg-surface rounded-xl shadow-lg border border-outline-variant z-50 md:z-20 py-1"
+                  className="fixed w-56 overflow-y-auto bg-surface rounded-xl shadow-lg border border-outline-variant z-50 py-1"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Ações rápidas visíveis no mobile */}
