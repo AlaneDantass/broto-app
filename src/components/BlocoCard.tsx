@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Edit2, Trash2, Archive, MoreVertical, ChevronRight } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Edit2, Archive, MoreVertical, ChevronRight } from "lucide-react";
 import type { Bloco } from "../types/database";
 import { ColorBar } from "./ColorBar";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -9,7 +9,6 @@ interface BlocoCardProps {
   onClick?: () => void;
   onEdit?: (bloco: Bloco) => void;
   onArchive?: (bloco: Bloco) => void;
-  onDelete?: (bloco: Bloco) => void;
 }
 
 export const BlocoCard: React.FC<BlocoCardProps> = ({
@@ -17,10 +16,17 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
   onClick,
   onEdit,
   onArchive,
-  onDelete,
 }) => {
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+
+  // Devolve o foco ao gatilho antes da ação, para o modal saber para onde voltar.
+  const runMenuAction = (action: (bloco: Bloco) => void) => {
+    setMenuOpen(false);
+    menuTriggerRef.current?.focus();
+    action(bloco);
+  };
   const progressPercent = bloco.meta_total
     ? Math.round((bloco.meta_atual / bloco.meta_total) * 100)
     : 0;
@@ -38,7 +44,7 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`relative overflow-visible md:overflow-hidden rounded-xl md:rounded-lg border border-outline-variant/70 bg-surface-container transition-all md:hover:shadow-lg flex flex-col h-full ${
+      className={`relative overflow-visible md:overflow-hidden rounded-xl md:rounded-lg border border-outline-variant/70 bg-surface-container transition-all md:hover:shadow-lg has-[[data-card-open]:focus-visible]:ring-2 has-[[data-card-open]:focus-visible]:ring-primary flex flex-col h-full ${
         onClick ? "cursor-pointer" : ""
       }`}
     >
@@ -67,8 +73,17 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
           </div>
 
           {/* Mobile contextual menu (replaces footer icon row on < md) */}
-          <div className="relative md:hidden flex items-center gap-1">
+          <div
+            className="relative md:hidden flex items-center gap-1"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && menuOpen) {
+                setMenuOpen(false);
+                menuTriggerRef.current?.focus();
+              }
+            }}
+          >
             <button
+              ref={menuTriggerRef}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -96,10 +111,7 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
                   {onEdit && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onEdit(bloco);
-                      }}
+                      onClick={() => runMenuAction(onEdit)}
                       className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
                     >
                       <Edit2 size={15} aria-hidden="true" />
@@ -109,27 +121,11 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
                   {onArchive && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onArchive(bloco);
-                      }}
+                      onClick={() => runMenuAction(onArchive)}
                       className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
                     >
                       <Archive size={15} aria-hidden="true" />
                       {t("common.archive")}
-                    </button>
-                  )}
-                  {onDelete && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onDelete(bloco);
-                      }}
-                      className="w-full text-left px-4 py-2.5 text-body-sm text-error hover:bg-error-container/40 flex items-center gap-2.5"
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                      {t("common.delete")}
                     </button>
                   )}
                 </div>
@@ -141,7 +137,21 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
         {/* Title */}
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-title-sm md:text-base font-sans font-bold text-on-surface mb-1 line-clamp-2 md:min-h-7">
-            {bloco.nome}
+            {onClick ? (
+              <button
+                type="button"
+                data-card-open
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClick();
+                }}
+                className="text-left font-bold focus:outline-none"
+              >
+                {bloco.nome}
+              </button>
+            ) : (
+              bloco.nome
+            )}
           </h3>
           <ChevronRight
             size={18}
@@ -187,6 +197,7 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
           }}
           className="p-2 text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
           title={t("common.edit")}
+          aria-label={`${t("common.edit")}: ${bloco.nome}`}
         >
           <Edit2 size={18} />
         </button>
@@ -198,20 +209,9 @@ export const BlocoCard: React.FC<BlocoCardProps> = ({
             }}
             className="p-2 text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
             title={t("common.archive")}
+            aria-label={`${t("common.archive")}: ${bloco.nome}`}
           >
             <Archive size={18} />
-          </button>
-        )}
-        {onDelete && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(bloco);
-            }}
-            className="p-2 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
-            title={t("common.delete")}
-          >
-            <Trash2 size={18} />
           </button>
         )}
       </div>
