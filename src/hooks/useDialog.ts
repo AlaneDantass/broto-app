@@ -88,7 +88,9 @@ export function useDialog(
         if (node?.isConnected && stack.includes(id)) return;
         const active = document.activeElement;
         const focusIsLost = !active || active === document.body || !!node?.contains(active);
-        if (focusIsLost && opener?.isConnected) opener.focus();
+        if (!focusIsLost || !opener) return;
+        // Origem apagada (ex.: excluir a tarefa): o foco vai para o conteúdo da página.
+        (opener.isConnected ? opener : document.getElementById("main-content"))?.focus();
       });
     };
   }, [isOpen, ref, opener]);
