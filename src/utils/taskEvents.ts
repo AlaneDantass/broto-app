@@ -7,3 +7,14 @@ export const onTasksChanged = (listener: () => void) => {
   window.addEventListener(CHANGED, listener);
   return () => window.removeEventListener(CHANGED, listener);
 };
+
+const DELETED = "broto:task-deleted";
+
+export const emitTaskDeleted = (taskId: string) =>
+  window.dispatchEvent(new CustomEvent(DELETED, { detail: taskId }));
+
+export const onTaskDeleted = (listener: (taskId: string) => void) => {
+  const handle = (event: Event) => listener((event as CustomEvent<string>).detail);
+  window.addEventListener(DELETED, handle);
+  return () => window.removeEventListener(DELETED, handle);
+};
