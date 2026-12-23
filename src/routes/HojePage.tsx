@@ -8,7 +8,9 @@ import { useBlocosDoDia } from "../hooks/useBlocosDoDia";
 import { useLanguage } from "../contexts/LanguageContext";
 import { Card, TaskPriorityGroup, TaskModal, ConfirmModal, SkeletonLoader, ErrorState } from "../components";
 import type { Task } from "../types/database";
-import { organizeByPriority } from "./DashboardPage";
+import { organizeByPriority } from "../utils/organizeByPriority";
+import { getOtherDaysTasks } from "../utils/otherDaysTasks";
+import { OtherDaysTasks } from "../components/OtherDaysTasks";
 
 export const HojePage: React.FC = () => {
   const { t, language } = useLanguage();
@@ -34,6 +36,7 @@ export const HojePage: React.FC = () => {
   }, [tasks, today, blocosDoDia]);
 
   const byPriority = organizeByPriority(todayTasks);
+  const otherDaysTasks = useMemo(() => getOtherDaysTasks(tasks, today), [tasks, today]);
 
   const handleCreateTask = async (taskData: Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">) => {
     try {
@@ -146,6 +149,20 @@ export const HojePage: React.FC = () => {
             <TaskPriorityGroup
               tasks={byPriority.noPriority}
               prioridade={null}
+              onToggle={(id, status) => toggleTask(id, status)}
+              onEdit={(task) => {
+                setSelectedTask(task);
+                setIsTaskModalOpen(true);
+              }}
+              onDelete={setTaskToDelete}
+            />
+          </div>
+        )}
+
+        {!tasksError && (
+          <div className="mt-6">
+            <OtherDaysTasks
+              tasks={otherDaysTasks}
               onToggle={(id, status) => toggleTask(id, status)}
               onEdit={(task) => {
                 setSelectedTask(task);
