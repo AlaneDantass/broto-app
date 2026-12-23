@@ -7,15 +7,13 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { getNextOrderForPriority } from "../utils/taskOrder";
-import { usePomodoroTimer } from "../hooks/usePomodoroTimer";
+import { usePomodoro } from "../hooks/usePomodoro";
 import {
   TaskModal,
   FocusMode,
   Card,
   ConfirmModal,
   TaskPriorityGroup,
-  PomodoroWidget,
-  PomodoroSessionScreen,
   SkeletonLoader,
   GridContainer,
   DescricaoTexto,
@@ -32,7 +30,7 @@ export const BlocoDetailPage: React.FC = () => {
   const { blocos } = useBlocos();
   const { tasks, loading, error, createTask, updateTask, deleteTask, toggleTask } =
     useTasks(blocoId);
-  const pomodoroTimer = usePomodoroTimer();
+  const pomodoro = usePomodoro();
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -43,21 +41,6 @@ export const BlocoDetailPage: React.FC = () => {
   const [loadingBloco, setLoadingBloco] = useState(true);
   const [isCompletedExpanded, setIsCompletedExpanded] = useState(false);
   const [isConfirmClearCompletedOpen, setIsConfirmClearCompletedOpen] = useState(false);
-  const [currentPomodoroTask, setCurrentPomodoroTask] = useState<Task | null>(null);
-  const [isInSessionMode, setIsInSessionMode] = useState(false);
-  const [isSessionMinimized, setIsSessionMinimized] = useState(false);
-
-  // Control body overflow when in session mode
-  useEffect(() => {
-    if (isInSessionMode) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isInSessionMode]);
 
   // Tenta encontrar o bloco na lista primeiro, depois busca do banco
   useEffect(() => {
@@ -204,15 +187,7 @@ export const BlocoDetailPage: React.FC = () => {
 
   const handleStartPomodoro = (taskId: string) => {
     const task = tasks.find(t => t.id === taskId);
-    if (task) {
-      setCurrentPomodoroTask(task);
-      setIsInSessionMode(true);
-      pomodoroTimer.startPomodoro(taskId, () => {
-        // Pomodoro finished - increment pomodoros_concluidos
-        const pomodorosCompleted = (task.pomodoros_concluidos || 0) + 1;
-        updateTask(taskId, { pomodoros_concluidos: pomodorosCompleted });
-      });
-    }
+    if (task) pomodoro.start(task);
   };
 
   // Organize tasks by status (excluindo as tarefas rápidas do "Feito Hoje")
@@ -589,57 +564,6 @@ export const BlocoDetailPage: React.FC = () => {
         title={t("block.clearCompleted")}
         message={t("block.clearCompletedConfirm")}
       />
-
-      {/* Pomodoro Session Screen (Fullscreen) */}
-      {isInSessionMode && !isSessionMinimized && (
-        <PomodoroSessionScreen
-          onCompleteTask={() => {
-            if (currentPomodoroTask) {
-              updateTask(currentPomodoroTask.id, { status: "concluida" });
-              setIsInSessionMode(false);
-              pomodoroTimer.stop();
-            }
-          }}
-          onMinimize={() => setIsSessionMinimized(true)}
-          isActive={pomodoroTimer.state.isActive}
-          isPaused={pomodoroTimer.state.isPaused}
-          timeRemaining={pomodoroTimer.state.timeRemaining}
-          totalTime={pomodoroTimer.state.totalTime}
-          isBreakTime={pomodoroTimer.state.isBreakTime}
-          taskTitle={currentPomodoroTask?.titulo}
-          taskId={currentPomodoroTask?.id}
-          currentTask={currentPomodoroTask || undefined}
-          blocTasks={tasks.filter(t => t.bloco_id === currentPomodoroTask?.bloco_id && t.status !== "concluida")}
-          onPause={pomodoroTimer.pause}
-          onResume={pomodoroTimer.resume}
-          onClose={() => {
-            setIsInSessionMode(false);
-            pomodoroTimer.stop();
-          }}
-          totalFocusToday={0} // TODO: Calculate from tasks
-        />
-      )}
-
-      {/* Pomodoro Timer Widget (shown when minimized or normal) */}
-      {isInSessionMode && isSessionMinimized && (
-        <PomodoroWidget
-          isActive={pomodoroTimer.state.isActive}
-          isPaused={pomodoroTimer.state.isPaused}
-          timeRemaining={pomodoroTimer.state.timeRemaining}
-          totalTime={pomodoroTimer.state.totalTime}
-          isBreakTime={pomodoroTimer.state.isBreakTime}
-          onPause={pomodoroTimer.pause}
-          onResume={pomodoroTimer.resume}
-          onStop={() => {
-            pomodoroTimer.stop();
-            setCurrentPomodoroTask(null);
-            setIsInSessionMode(false);
-            setIsSessionMinimized(false);
-          }}
-          onMaximize={() => setIsSessionMinimized(false)}
-          taskTitle={currentPomodoroTask?.titulo}
-        />
-      )}
     </div>
   );
 };

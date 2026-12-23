@@ -4,6 +4,7 @@ import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { SensorialProvider } from "./contexts/SensorialContext";
+import { PomodoroProvider } from "./contexts/PomodoroProvider";
 import { AuthPage } from "./routes/AuthPage";
 import { DashboardPage } from "./routes/DashboardPage";
 import {
@@ -210,8 +211,10 @@ function App() {
         <LanguageProvider>
           <AuthProvider>
             <SensorialProvider>
-              <TopProgressBar />
-              <AppRoutes />
+              <PomodoroProvider>
+                <TopProgressBar />
+                <AppRoutes />
+              </PomodoroProvider>
               <TransitionToast />
               <OfflineBanner />
             </SensorialProvider>

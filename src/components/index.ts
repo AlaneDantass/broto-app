@@ -13,8 +13,6 @@ export { TaskModal } from "./TaskModal";
 export { TaskPriorityGroup } from "./TaskPriorityGroup";
 export { DraggableTaskCard } from "./DraggableTaskCard";
 export { DraggableTaskPriorityGroup } from "./DraggableTaskPriorityGroup";
-export { PomodoroWidget } from "./PomodoroWidget";
-export { PomodoroSessionScreen } from "./PomodoroSessionScreen";
 export { FocusMode } from "./FocusMode";
 export { DesvioCard } from "./DesvioCard";
 export { CaptureDesvioModal } from "./CaptureDesvioModal";
