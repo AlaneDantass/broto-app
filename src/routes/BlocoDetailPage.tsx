@@ -193,13 +193,9 @@ export const BlocoDetailPage: React.FC = () => {
     });
   };
 
-  const handlePomodoroUpdate = async (taskId: string, pomodoros: number | null) => {
-    try {
-      await updateTask(taskId, { pomodoros_estimados: pomodoros });
-    } catch (err) {
-      console.error("Erro ao atualizar pomodoros:", err);
-    }
-  };
+  // A falha sobe para o cartão, que avisa.
+  const handlePomodoroUpdate = (taskId: string, pomodoros: number | null) =>
+    updateTask(taskId, { pomodoros_estimados: pomodoros });
 
   const handleStartPomodoro = (taskId: string) => {
     const task = tasks.find(t => t.id === taskId);
