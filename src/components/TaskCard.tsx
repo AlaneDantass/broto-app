@@ -54,6 +54,17 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const [showPomodoroEditor, setShowPomodoroEditor] = React.useState(false);
   const [showMoveMenu, setShowMoveMenu] = React.useState(false);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const cardRef = React.useRef<HTMLDivElement>(null);
+
+  // A exclusão termina depois que o diálogo fecha: se o card sai com o foco, ele vai para o conteúdo.
+  React.useLayoutEffect(() => {
+    const card = cardRef.current;
+    return () => {
+      if (card?.contains(document.activeElement)) {
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+      }
+    };
+  }, []);
 
   // Devolve o foco ao gatilho antes da ação, para o modal saber para onde voltar.
   const runMenuAction = (action: () => void) => {
@@ -91,6 +102,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
 
   return (
     <div
+      ref={cardRef}
       className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
         isCompleted ? "opacity-60" : ""
       }`}
