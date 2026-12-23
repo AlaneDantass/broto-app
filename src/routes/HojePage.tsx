@@ -4,6 +4,7 @@ import { ptBR, enUS } from "date-fns/locale";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTasks } from "../hooks/useTasks";
+import { useTaskActions } from "../hooks/useTaskActions";
 import { useBlocosDoDia } from "../hooks/useBlocosDoDia";
 import { useLanguage } from "../contexts/LanguageContext";
 import { Card, TaskPriorityGroup, TaskModal, ConfirmModal, SkeletonLoader, ErrorState } from "../components";
@@ -17,6 +18,7 @@ export const HojePage: React.FC = () => {
   const navigate = useNavigate();
   const { tasks, updateTask, createTask, toggleTask, deleteTask, loading: tasksLoading, error: tasksError, refetch } = useTasks();
   const { blocosDoDia } = useBlocosDoDia();
+  const { taskActions, focusMode } = useTaskActions(tasks, updateTask);
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -125,6 +127,7 @@ export const HojePage: React.FC = () => {
                 setIsTaskModalOpen(true);
               }}
               onDelete={setTaskToDelete}
+              {...taskActions}
             />
             <TaskPriorityGroup
               tasks={byPriority.blocking}
@@ -135,6 +138,7 @@ export const HojePage: React.FC = () => {
                 setIsTaskModalOpen(true);
               }}
               onDelete={setTaskToDelete}
+              {...taskActions}
             />
             <TaskPriorityGroup
               tasks={byPriority.important}
@@ -145,6 +149,7 @@ export const HojePage: React.FC = () => {
                 setIsTaskModalOpen(true);
               }}
               onDelete={setTaskToDelete}
+              {...taskActions}
             />
             <TaskPriorityGroup
               tasks={byPriority.noPriority}
@@ -155,6 +160,7 @@ export const HojePage: React.FC = () => {
                 setIsTaskModalOpen(true);
               }}
               onDelete={setTaskToDelete}
+              {...taskActions}
             />
           </div>
         )}
@@ -169,10 +175,13 @@ export const HojePage: React.FC = () => {
                 setIsTaskModalOpen(true);
               }}
               onDelete={setTaskToDelete}
+              {...taskActions}
             />
           </div>
         )}
       </Card>
+
+      {focusMode}
 
       {isTaskModalOpen && (
         <TaskModal
