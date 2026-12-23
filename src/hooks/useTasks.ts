@@ -30,7 +30,6 @@ async function getOrCreateHiddenSemBlocoId(userId: string): Promise<string> {
       nome: "__sem_bloco__",
       descricao: "Bloco interno para tarefas sem bloco",
       categoria: "Personal",
-      cor_identificacao: "#669646",
       icone: "Sprout",
       meta_total: 1,
       meta_atual: 0,
