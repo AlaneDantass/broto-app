@@ -53,6 +53,25 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [showPomodoroEditor, setShowPomodoroEditor] = React.useState(false);
   const [showMoveMenu, setShowMoveMenu] = React.useState(false);
+  const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const cardRef = React.useRef<HTMLDivElement>(null);
+
+  // A exclusão termina depois que o diálogo fecha: se o card sai com o foco, ele vai para o conteúdo.
+  React.useLayoutEffect(() => {
+    const card = cardRef.current;
+    return () => {
+      if (card?.contains(document.activeElement)) {
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  // Devolve o foco ao gatilho antes da ação, para o modal saber para onde voltar.
+  const runMenuAction = (action: () => void) => {
+    setShowMoveMenu(false);
+    menuTriggerRef.current?.focus();
+    action();
+  };
 
   const { blocos: hookBlocos } = useBlocos();
   const blocos = blocosProp ?? hookBlocos;
@@ -83,6 +102,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
 
   return (
     <div
+      ref={cardRef}
       className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
         isCompleted ? "opacity-60" : ""
       }`}
@@ -279,6 +299,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
           {/* Menu contextual */}
           <div className="relative">
             <button
+              ref={menuTriggerRef}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -309,10 +330,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                     {task.status !== "concluida" && onFocus && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setShowMoveMenu(false);
-                          onFocus();
-                        }}
+                        onClick={() => runMenuAction(onFocus)}
                         className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
                       >
                         <Zap size={15} aria-hidden="true" />
@@ -322,10 +340,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                     {onEdit && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setShowMoveMenu(false);
-                          onEdit();
-                        }}
+                        onClick={() => runMenuAction(onEdit)}
                         className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
                       >
                         <Edit2 size={15} aria-hidden="true" />
@@ -335,10 +350,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                     {onDelete && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setShowMoveMenu(false);
-                          onDelete();
-                        }}
+                        onClick={() => runMenuAction(onDelete)}
                         className="w-full text-left px-4 py-2.5 text-body-sm text-error hover:bg-error-container/40 flex items-center gap-2.5"
                       >
                         <Trash2 size={15} aria-hidden="true" />

@@ -19,11 +19,6 @@ export const GaleriaPage: React.FC = () => {
     null
   );
   const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
-  const [blocoToDelete, setBlocoToDelete] = useState<typeof blocos[0] | null>(
-    null
-  );
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-
   const handleCreateBloco = async (
     data: Parameters<typeof createBloco>[0]
   ) => {
@@ -64,23 +59,6 @@ export const GaleriaPage: React.FC = () => {
       setIsArchiveConfirmOpen(false);
     } catch (err) {
       console.error("Erro ao arquivar bloco:", err);
-    }
-  };
-
-  const handlePermanentDelete = (bloco: typeof blocos[0]) => {
-    setBlocoToDelete(bloco);
-    setIsDeleteConfirmOpen(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!blocoToDelete) return;
-    try {
-      // Hard delete from database
-      await deleteBloco(blocoToDelete.id);
-      setBlocoToDelete(null);
-      setIsDeleteConfirmOpen(false);
-    } catch (err) {
-      console.error("Erro ao deletar bloco:", err);
     }
   };
 
@@ -183,7 +161,6 @@ export const GaleriaPage: React.FC = () => {
                   onClick={() => handleViewBloco(bloco)}
                   onEdit={() => handleEditBloco(bloco)}
                   onArchive={() => handleArchiveBloco(bloco)}
-                  onDelete={() => handlePermanentDelete(bloco)}
                 />
               </div>
             ))}
@@ -202,20 +179,6 @@ export const GaleriaPage: React.FC = () => {
         title={`${t("common.archive")} ${blocoToArchive?.nome || t("gallery.newBlock")}`}
         message={t("gallery.archiveConfirmMessage")}
         confirmLabel={t("common.archive")}
-        cancelLabel={t("common.cancel")}
-      />
-
-      {/* Delete Permanent Confirmation Modal */}
-      <ConfirmModal
-        isOpen={isDeleteConfirmOpen}
-        onClose={() => {
-          setIsDeleteConfirmOpen(false);
-          setBlocoToDelete(null);
-        }}
-        onConfirm={handleConfirmDelete}
-        title={`${t("common.delete")} ${blocoToDelete?.nome || t("gallery.newBlock")}`}
-        message={t("gallery.deleteConfirmMessage").replace("{blocName}", blocoToDelete?.nome || "")}
-        confirmLabel={t("common.delete")}
         cancelLabel={t("common.cancel")}
       />
 

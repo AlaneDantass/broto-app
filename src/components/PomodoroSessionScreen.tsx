@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { X, Pause, Play, Check, ChevronDown, Edit2, Minimize2 } from "lucide-react";
 import type { Task } from "../types/database";
 import { useConfiguracoes } from "../hooks/useConfiguracoes";
+import { useDialog } from "../hooks/useDialog";
 
 interface PomodoroSessionScreenProps {
   onCompleteTask?: () => void;
@@ -42,6 +43,10 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
   const { config } = useConfiguracoes();
   const navigate = useNavigate();
   const [isExitSheetOpen, setIsExitSheetOpen] = useState(false);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useDialog(screenRef, isActive, () => setIsExitSheetOpen(true));
+  useDialog(sheetRef, isActive && isExitSheetOpen, () => setIsExitSheetOpen(false));
 
   if (!isActive) return null;
 
@@ -102,6 +107,11 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
 
   return createPortal(
     <div
+      ref={screenRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sessão Pomodoro"
+      tabIndex={-1}
       style={{
         position: "fixed",
         top: 0,
@@ -123,11 +133,13 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       )}
       
       {/* Header */}
-      <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-10">
+      <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-20">
         <button
           onClick={onMinimize}
-          className={`p-2 rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
+          className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
           title="Minimizar"
+          aria-label="Minimizar"
+          type="button"
         >
           <ChevronDown size={24} />
         </button>
@@ -148,15 +160,17 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handleEditBackground}
-            className={`p-2 rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
+            className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
             title="Personalizar fundo"
+            aria-label="Personalizar fundo"
+            type="button"
           >
             <Edit2 size={24} />
           </button>
           <button
             type="button"
             onClick={() => setIsExitSheetOpen(true)}
-            className={`p-2 rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
+            className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
             title="Encerrar ou minimizar sessão"
             aria-label="Encerrar ou minimizar sessão"
           >
@@ -298,8 +312,10 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
           onClick={() => setIsExitSheetOpen(false)}
         >
           <div
+            ref={sheetRef}
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
             aria-labelledby="pomodoro-exit-title"
             className="w-full sm:max-w-md bg-surface text-on-surface rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl border border-outline-variant/60 space-y-5 animate-in fade-in duration-200"
             onClick={(e) => e.stopPropagation()}

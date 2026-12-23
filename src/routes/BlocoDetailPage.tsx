@@ -7,17 +7,19 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { getNextOrderForPriority } from "../utils/taskOrder";
-import { usePomodoroTimer } from "../hooks/usePomodoroTimer";
+import { usePomodoro } from "../hooks/usePomodoro";
+import { useDesvios } from "../hooks/useDesvios";
+import { useConfiguracoes } from "../hooks/useConfiguracoes";
+import { playRewardSound } from "../utils/rewardSound";
 import {
   TaskModal,
   FocusMode,
   Card,
   ConfirmModal,
   TaskPriorityGroup,
-  PomodoroWidget,
-  PomodoroSessionScreen,
   SkeletonLoader,
   GridContainer,
+  CaptureDesvioModal,
   DescricaoTexto,
   LinksBlocoSection,
   DatasImportantesSection,
@@ -32,32 +34,20 @@ export const BlocoDetailPage: React.FC = () => {
   const { blocos } = useBlocos();
   const { tasks, loading, error, createTask, updateTask, deleteTask, toggleTask } =
     useTasks(blocoId);
-  const pomodoroTimer = usePomodoroTimer();
+  const pomodoro = usePomodoro();
+  const { createDesvio } = useDesvios();
+  const { config } = useConfiguracoes();
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusTask, setFocusTask] = useState<Task | null>(null);
+  const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [blocoFromDb, setBlocoFromDb] = useState<Bloco | null>(null);
   const [loadingBloco, setLoadingBloco] = useState(true);
   const [isCompletedExpanded, setIsCompletedExpanded] = useState(false);
   const [isConfirmClearCompletedOpen, setIsConfirmClearCompletedOpen] = useState(false);
-  const [currentPomodoroTask, setCurrentPomodoroTask] = useState<Task | null>(null);
-  const [isInSessionMode, setIsInSessionMode] = useState(false);
-  const [isSessionMinimized, setIsSessionMinimized] = useState(false);
-
-  // Control body overflow when in session mode
-  useEffect(() => {
-    if (isInSessionMode) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isInSessionMode]);
 
   // Tenta encontrar o bloco na lista primeiro, depois busca do banco
   useEffect(() => {
@@ -183,15 +173,24 @@ export const BlocoDetailPage: React.FC = () => {
     setTaskToDelete(taskId);
   };
 
-  const handleSaveFocusTime = async (timeSpent: number) => {
+  // Erros sobem para o FocusMode, que avisa e continua aberto.
+  const handleCompleteFocus = async (timeSpent: number) => {
     if (!focusTask) return;
-    try {
-      await updateTask(focusTask.id, {
-        tempo_gasto_minutos: focusTask.tempo_gasto_minutos + timeSpent,
-      });
-    } catch (err) {
-      console.error("Erro ao salvar tempo:", err);
-    }
+    await updateTask(focusTask.id, {
+      tempo_gasto_minutos: (focusTask.tempo_gasto_minutos || 0) + timeSpent,
+      status: "concluida",
+      concluido_em: new Date().toISOString(),
+    });
+    if (config?.som_recompensa_ativo ?? true) playRewardSound();
+  };
+
+  const handleCaptureDesvio = async (texto: string, originTaskId?: string) => {
+    await createDesvio({
+      texto,
+      origem_task_id: originTaskId,
+      origem_texto: focusTask?.titulo,
+      concluido: false,
+    });
   };
 
   const handlePomodoroUpdate = async (taskId: string, pomodoros: number | null) => {
@@ -204,15 +203,7 @@ export const BlocoDetailPage: React.FC = () => {
 
   const handleStartPomodoro = (taskId: string) => {
     const task = tasks.find(t => t.id === taskId);
-    if (task) {
-      setCurrentPomodoroTask(task);
-      setIsInSessionMode(true);
-      pomodoroTimer.startPomodoro(taskId, () => {
-        // Pomodoro finished - increment pomodoros_concluidos
-        const pomodorosCompleted = (task.pomodoros_concluidos || 0) + 1;
-        updateTask(taskId, { pomodoros_concluidos: pomodorosCompleted });
-      });
-    }
+    if (task) pomodoro.start(task);
   };
 
   // Organize tasks by status (excluindo as tarefas rápidas do "Feito Hoje")
@@ -562,7 +553,17 @@ export const BlocoDetailPage: React.FC = () => {
         <FocusMode
           task={focusTask}
           onClose={() => setFocusTask(null)}
-          onSave={handleSaveFocusTime}
+          onSave={handleCompleteFocus}
+          onCaptureDesvio={() => setIsCaptureOpen(true)}
+        />
+      )}
+
+      {focusTask && isCaptureOpen && (
+        <CaptureDesvioModal
+          isOpen
+          onClose={() => setIsCaptureOpen(false)}
+          onSubmit={handleCaptureDesvio}
+          focusTask={focusTask}
         />
       )}
 
@@ -589,57 +590,6 @@ export const BlocoDetailPage: React.FC = () => {
         title={t("block.clearCompleted")}
         message={t("block.clearCompletedConfirm")}
       />
-
-      {/* Pomodoro Session Screen (Fullscreen) */}
-      {isInSessionMode && !isSessionMinimized && (
-        <PomodoroSessionScreen
-          onCompleteTask={() => {
-            if (currentPomodoroTask) {
-              updateTask(currentPomodoroTask.id, { status: "concluida" });
-              setIsInSessionMode(false);
-              pomodoroTimer.stop();
-            }
-          }}
-          onMinimize={() => setIsSessionMinimized(true)}
-          isActive={pomodoroTimer.state.isActive}
-          isPaused={pomodoroTimer.state.isPaused}
-          timeRemaining={pomodoroTimer.state.timeRemaining}
-          totalTime={pomodoroTimer.state.totalTime}
-          isBreakTime={pomodoroTimer.state.isBreakTime}
-          taskTitle={currentPomodoroTask?.titulo}
-          taskId={currentPomodoroTask?.id}
-          currentTask={currentPomodoroTask || undefined}
-          blocTasks={tasks.filter(t => t.bloco_id === currentPomodoroTask?.bloco_id && t.status !== "concluida")}
-          onPause={pomodoroTimer.pause}
-          onResume={pomodoroTimer.resume}
-          onClose={() => {
-            setIsInSessionMode(false);
-            pomodoroTimer.stop();
-          }}
-          totalFocusToday={0} // TODO: Calculate from tasks
-        />
-      )}
-
-      {/* Pomodoro Timer Widget (shown when minimized or normal) */}
-      {isInSessionMode && isSessionMinimized && (
-        <PomodoroWidget
-          isActive={pomodoroTimer.state.isActive}
-          isPaused={pomodoroTimer.state.isPaused}
-          timeRemaining={pomodoroTimer.state.timeRemaining}
-          totalTime={pomodoroTimer.state.totalTime}
-          isBreakTime={pomodoroTimer.state.isBreakTime}
-          onPause={pomodoroTimer.pause}
-          onResume={pomodoroTimer.resume}
-          onStop={() => {
-            pomodoroTimer.stop();
-            setCurrentPomodoroTask(null);
-            setIsInSessionMode(false);
-            setIsSessionMinimized(false);
-          }}
-          onMaximize={() => setIsSessionMinimized(false)}
-          taskTitle={currentPomodoroTask?.titulo}
-        />
-      )}
     </div>
   );
 };

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Card } from "./Card";
 import { RoutineCreationModal } from "./RoutineCreationModal";
+import { useDialog } from "../hooks/useDialog";
 import type { EventoRotina } from "../types/database";
 import { useSensorial } from "../contexts/SensorialContext";
 import {
@@ -115,6 +116,10 @@ export const RoutineGrid: React.FC = () => {
   const [editingDay, setEditingDay] = useState<number | null>(null);
   const [tagName, setTagName] = useState("");
   const [tagColor, setTagColor] = useState(COLORS[0]);
+  // Célula que recebe o Tab na grade; as setas movem o foco entre as demais.
+  const [activeCell, setActiveCell] = useState({ day: 0, idx: 0 });
+  const tagDialogRef = useRef<HTMLDivElement>(null);
+  useDialog(tagDialogRef, editingDay !== null, () => setEditingDay(null));
 
   const [isDragging, setIsDragging] = useState(false);
   const [selectionStart, setSelectionStart] = useState<{ day: number, min: number } | null>(null);
@@ -610,25 +615,53 @@ export const RoutineGrid: React.FC = () => {
     }
   };
 
+  const openNewEvent = (day: number, start: number, end: number) => {
+    setEditingEvent({
+      dia: day,
+      inicio_minutos: start,
+      fim_minutos: end,
+      titulo: "",
+      cor: "#E76F51",
+      categoria_rotina: "evento",
+      repeticao: "nao_repete",
+      disponibilidade: "ocupado",
+      visibilidade: "padrao",
+      notificacao_minutos: 30,
+      lista_tarefa: "Minhas tarefas",
+    });
+  };
+
+  const handleCellKeyDown = (day: number, idx: number, e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const min = startTimeMin + idx * interval;
+      openNewEvent(day, min, min);
+      return;
+    }
+    const moves: Record<string, [number, number]> = {
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+    };
+    const move = moves[e.key];
+    if (!move) return;
+    e.preventDefault();
+    const nextDay = day + move[0];
+    const nextIdx = idx + move[1];
+    const next = e.currentTarget
+      .closest("[data-routine-grid]")
+      ?.querySelector<HTMLElement>(`[data-cell="${nextDay}-${nextIdx}"]`);
+    next?.focus();
+  };
+
   const handleMouseUp = () => {
     if (isDragging && selectionStart && selectionCurrent) {
       setIsDragging(false);
       const start = Math.min(selectionStart.min, selectionCurrent.min);
       const end = Math.max(selectionStart.min, selectionCurrent.min);
       
-      setEditingEvent({
-        dia: selectionStart.day,
-        inicio_minutos: start,
-        fim_minutos: end,
-        titulo: "",
-        cor: "#E76F51",
-        categoria_rotina: "evento",
-        repeticao: "nao_repete",
-        disponibilidade: "ocupado",
-        visibilidade: "padrao",
-        notificacao_minutos: 30,
-        lista_tarefa: "Minhas tarefas",
-      });
+      openNewEvent(selectionStart.day, start, end);
       
       setSelectionStart(null);
       setSelectionCurrent(null);
@@ -1113,6 +1146,7 @@ export const RoutineGrid: React.FC = () => {
 
           {/* Time Grid Wrapper */}
           <div 
+            data-routine-grid
             className="flex relative" 
             onMouseLeave={handleMouseUp} 
             onMouseUp={handleMouseUp}
@@ -1174,10 +1208,19 @@ export const RoutineGrid: React.FC = () => {
                   {/* Grid Cells (Rows) */}
                   {timeSlots.map((_, timeIdx) => {
                     const cellTimeMin = startTimeMin + timeIdx * interval;
+                    const isTabStop =
+                      activeCell.day === dayIndex &&
+                      Math.min(activeCell.idx, timeSlots.length - 1) === timeIdx;
                     return (
                       <div 
                         key={timeIdx} 
-                        className="h-[58px] border-b border-outline-variant hover:bg-surface-container-lowest transition-colors cursor-pointer"
+                        role="button"
+                        tabIndex={isTabStop ? 0 : -1}
+                        data-cell={`${dayIndex}-${timeIdx}`}
+                        aria-label={`Criar item na rotina: ${DAYS_OF_WEEK[dayIndex]}, ${formatMinToTime(cellTimeMin)}. Use as setas para mudar de horário ou dia.`}
+                        onFocus={() => setActiveCell({ day: dayIndex, idx: timeIdx })}
+                        onKeyDown={(e) => handleCellKeyDown(dayIndex, timeIdx, e)}
+                        className="h-[58px] border-b border-outline-variant hover:bg-surface-container-lowest transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                         onMouseDown={(e) => handleMouseDown(dayIndex, cellTimeMin, e)}
                         onMouseEnter={() => handleMouseEnter(dayIndex, cellTimeMin)}
                       />
@@ -1219,6 +1262,14 @@ export const RoutineGrid: React.FC = () => {
                     return (
                       <div
                         key={evento.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${evento.titulo}, ${DAYS_OF_WEEK[dayIndex]}, ${timeRangeText}`}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter" && e.key !== " ") return;
+                          e.preventDefault();
+                          setEditingEvent(evento);
+                        }}
                         onClick={(e) => {
                           if (justResizedRef.current) {
                             e.stopPropagation();
@@ -1226,7 +1277,7 @@ export const RoutineGrid: React.FC = () => {
                           }
                           openEventEditor(evento, e);
                         }}
-                        className={`group absolute left-1 right-1 rounded-md px-2 py-1 cursor-pointer overflow-hidden shadow-xs select-none flex flex-col justify-start ${
+                        className={`group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary absolute left-1 right-1 rounded-md px-2 py-1 cursor-pointer overflow-hidden shadow-xs select-none flex flex-col justify-start ${
                           isThisResizing
                             ? "ring-2 ring-on-surface/40 shadow-lg z-30 opacity-95"
                             : "hover:brightness-95 transition-all z-10"
@@ -1299,6 +1350,8 @@ export const RoutineGrid: React.FC = () => {
           onClick={() => setEditingDay(null)}
         >
           <div
+            ref={tagDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="tag-editor-title"

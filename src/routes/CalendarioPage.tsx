@@ -13,7 +13,7 @@ interface ColorPreset {
 }
 
 export const CalendarioPage: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { poucasCoresAtivo } = useSensorial();
   const { loading, error, getEventosDoDia, createEvento, updateEvento, deleteEvento, refetch } =
     useEventosCalendario();
@@ -278,18 +278,23 @@ export const CalendarioPage: React.FC = () => {
                 {d ? (
                   <>
                     <div className="flex items-center justify-between">
-                      {isToday ? (
-                        <span
-                          className="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center text-[12px] font-bold shadow-xs select-none"
-                          title="Hoje"
-                        >
-                          {d}
-                        </span>
-                      ) : (
-                        <span className="text-label-xs font-semibold text-on-surface-variant px-1 select-none">
-                          {d}
-                        </span>
-                      )}
+                      {/* Botão do dia: caminho de teclado para criar evento (o clique na célula segue valendo) */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCellClick(dataStr);
+                        }}
+                        aria-label={`${language === "en" ? "Add event on" : "Adicionar evento em"} ${new Date(`${dataStr}T00:00:00`).toLocaleDateString(language === "en" ? "en-US" : "pt-BR")}`}
+                        aria-current={isToday ? "date" : undefined}
+                        className={
+                          isToday
+                            ? "w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center text-[12px] font-bold shadow-xs select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+                            : "min-w-6 h-6 rounded-full text-label-xs font-semibold text-on-surface-variant px-1 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        }
+                      >
+                        {d}
+                      </button>
                     </div>
                     <div className="space-y-0.5 overflow-hidden flex-1 mt-1 flex flex-col justify-end">
                       {eventosDoDia.slice(0, 2).map((evento) => {
@@ -301,7 +306,7 @@ export const CalendarioPage: React.FC = () => {
                               e.stopPropagation();
                               handleEventClick(evento);
                             }}
-                            className="w-full text-left text-[10px] leading-tight px-1.5 py-0.5 rounded truncate hover:brightness-95 transition-all"
+                            className="w-full text-left text-[10px] leading-tight px-1.5 py-0.5 rounded truncate hover:brightness-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                             style={{
                               backgroundColor: pillStyle.bg,
                               color: pillStyle.text,

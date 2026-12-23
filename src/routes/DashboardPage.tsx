@@ -11,15 +11,9 @@ import { Plus } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
 import type { Task } from "../types/database";
-
-// Helper to organize tasks by priority
-export const organizeByPriority = (taskList: Task[]) => {
-  const urgent = taskList.filter((t) => t.prioridade === "urgente").sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  const blocking = taskList.filter((t) => t.prioridade === "bloqueadora").sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  const important = taskList.filter((t) => t.prioridade === "importante").sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  const noPriority = taskList.filter((t) => t.prioridade !== "urgente" && t.prioridade !== "bloqueadora" && t.prioridade !== "importante").sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  return { urgent, blocking, important, noPriority };
-};
+import { OtherDaysTasks } from "../components/OtherDaysTasks";
+import { organizeByPriority } from "../utils/organizeByPriority";
+import { getOtherDaysTasks } from "../utils/otherDaysTasks";
 
 export const DashboardPage: React.FC = () => {
   const { t, language } = useLanguage();
@@ -92,6 +86,8 @@ export const DashboardPage: React.FC = () => {
     },
     [tasks, today, blocosDoDia]
   );
+
+  const otherDaysTasks = useMemo(() => getOtherDaysTasks(tasks, today), [tasks, today]);
 
   // Eventos de hoje
   const todayEventos = useMemo(
@@ -402,6 +398,33 @@ export const DashboardPage: React.FC = () => {
                   );
                 })()}
               </div>
+            )}
+
+            {!tasksError && (
+              <>
+                <OtherDaysTasks
+                  tasks={otherDaysTasks.slice(0, 6)}
+                  onToggle={(id, status) => toggleTask(id, status)}
+                  onEdit={(task) => {
+                    setSelectedTask(task);
+                    setIsTaskModalOpen(true);
+                  }}
+                  onDelete={setTaskToDelete}
+                />
+                {otherDaysTasks.length > 6 && (
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => navigate("/hoje")}
+                      className="text-label-md font-medium text-primary py-1.5 px-4 rounded-full border border-primary/20 hover:border-primary/50 bg-surface-container"
+                    >
+                      {language === "en"
+                        ? `See all from other days (${otherDaysTasks.length})`
+                        : `Ver todas de outros dias (${otherDaysTasks.length})`}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
