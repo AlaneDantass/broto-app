@@ -125,7 +125,6 @@ const translations: Record<Language, Record<string, string>> = {
     "gallery.noBlocks": "Nenhum bloco criado. Clique em 'Novo Bloco' para começar!",
     "gallery.completed": "concluída",
     "gallery.archiveConfirmMessage": "Tem certeza que quer arquivar este bloco? Você pode restaurá-lo depois.",
-    "gallery.deleteConfirmMessage": "Tem certeza que quer deletar \"{blocName}\" permanentemente? Esta ação não pode ser desfeita.",
 
     // ArquivosBlocoPage
     "archive.title": "Blocos Arquivados",
@@ -549,7 +548,6 @@ const translations: Record<Language, Record<string, string>> = {
     "gallery.noBlocks": "No blocks created. Click 'New Block' to start!",
     "gallery.completed": "completed",
     "gallery.archiveConfirmMessage": "Are you sure you want to archive this block? You can restore it later.",
-    "gallery.deleteConfirmMessage": "Are you sure you want to permanently delete \"{blocName}\"? This action cannot be undone.",
 
     // ArquivosBlocoPage
     "archive.title": "Archived Blocks",
