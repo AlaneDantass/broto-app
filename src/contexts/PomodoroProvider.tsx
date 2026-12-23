@@ -10,7 +10,7 @@ import { PomodoroSessionScreen } from "../components/PomodoroSessionScreen";
 import { PomodoroWidget } from "../components/PomodoroWidget";
 import { playRewardSound, unlockAudioContext } from "../utils/rewardSound";
 import { savePomodoroCount } from "../utils/pomodoroSave";
-import { emitTasksChanged, onTaskDeleted } from "../utils/taskEvents";
+import { emitTasksChanged, onTaskCompleted, onTaskDeleted } from "../utils/taskEvents";
 import { invalidateCachePrefix } from "../utils/hookCache";
 import {
   confirmPending,
@@ -107,23 +107,24 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, [isRunning]);
 
+  const durations = useMemo(
+    () => ({
+      shortBreakMin: config?.duracao_pausa_curta_minutos || 5,
+      longBreakMin: config?.duracao_pausa_longa_minutos || 15,
+      cyclesUntilLong: config?.pomodoros_ate_pausa_longa || 4,
+      autoStartBreak: !!config?.inicio_automatico_pausa_ativo,
+    }),
+    [config]
+  );
+
   useEffect(() => {
     if (!isRunning || timeRemaining > 0 || configLoading) return;
     const current = storeRef.current;
-    const next = finishPhase(
-      current,
-      {
-        shortBreakMin: config?.duracao_pausa_curta_minutos || 5,
-        longBreakMin: config?.duracao_pausa_longa_minutos || 15,
-        cyclesUntilLong: config?.pomodoros_ate_pausa_longa || 4,
-        autoStartBreak: !!config?.inicio_automatico_pausa_ativo,
-      },
-      Date.now()
-    );
+    const next = finishPhase(current, durations, Date.now());
     if (next === current) return;
     if (current.session && !current.session.isBreakTime && somRecompensaAtivo) playRewardSound();
     commit(next);
-  }, [isRunning, timeRemaining, configLoading, config, somRecompensaAtivo, commit]);
+  }, [isRunning, timeRemaining, configLoading, durations, somRecompensaAtivo, commit]);
 
   const discardDeletedTask = useCallback(
     (taskId: string) => {
@@ -141,6 +142,18 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   useEffect(() => onTaskDeleted(discardDeletedTask), [discardDeletedTask]);
+
+  // Tarefa concluída: o ciclo incompleto não conta; o que já terminou segue para gravação.
+  useEffect(
+    () =>
+      onTaskCompleted((taskId) => {
+        const current = storeRef.current;
+        if (current.session?.taskId !== taskId) return;
+        commit({ ...finishPhase(current, durations, Date.now()), session: null });
+        setCompleteRetry(null);
+      }),
+    [durations, commit]
+  );
 
   // Uma gravação por vez, uma entrada por tarefa. Só o que falhou continua pendente.
   const flushPending = useCallback(async () => {
@@ -363,8 +376,6 @@ const PomodoroOverlay: React.FC<OverlayProps> = ({
       // O cronômetro só recarrega o próprio bloco: avisa as listas de Início e Hoje.
       emitTasksChanged();
       onCompleteError(null);
-      // Nova tentativa pode vir depois de outro Pomodoro começar: não encerra o dele.
-      if (storeRef.current.session?.taskId === session.taskId) stop();
     } catch (err) {
       console.error("Erro ao concluir tarefa:", err);
       onCompleteError({ run: () => void completeTask() });
