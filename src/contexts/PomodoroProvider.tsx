@@ -361,7 +361,8 @@ const PomodoroOverlay: React.FC<OverlayProps> = ({
         concluido_em: new Date().toISOString(),
       });
       onCompleteError(null);
-      stop();
+      // Nova tentativa pode vir depois de outro Pomodoro começar: não encerra o dele.
+      if (storeRef.current.session?.taskId === session.taskId) stop();
     } catch (err) {
       console.error("Erro ao concluir tarefa:", err);
       onCompleteError({ run: () => void completeTask() });
