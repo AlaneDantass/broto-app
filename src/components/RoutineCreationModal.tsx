@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useDialog } from "../hooks/useDialog";
 import {
   X,
   Clock,
@@ -140,6 +141,9 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
   );
   const [showColorSection, setShowColorSection] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialog(dialogRef, true, () => setEditingEvent(null));
+
   useEffect(() => {
     // Se estiver criando um novo "evento" e a cor atual não estiver nas classificações, usa a primeira classificação
     if (!editingEvent.id && activeTab === "evento" && presets.length > 0 && !editingEvent.cor) {
@@ -248,6 +252,8 @@ export const RoutineCreationModal: React.FC<RoutineCreationModalProps> = ({
       onMouseDown={() => setEditingEvent(null)}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Criar ou editar item da rotina"
