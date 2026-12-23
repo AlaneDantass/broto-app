@@ -4,7 +4,12 @@ import { TaskPriorityGroup } from "./TaskPriorityGroup";
 import { organizeByPriority } from "../utils/organizeByPriority";
 import type { Task } from "../types/database";
 
-interface OtherDaysTasksProps {
+type GroupActions = Pick<
+  React.ComponentProps<typeof TaskPriorityGroup>,
+  "onFocus" | "onStartPomodoro" | "onPomodoroUpdate"
+>;
+
+interface OtherDaysTasksProps extends GroupActions {
   tasks: Task[];
   onToggle: (id: string, status: Task["status"]) => void;
   onEdit: (task: Task) => void;
@@ -16,6 +21,7 @@ export const OtherDaysTasks: React.FC<OtherDaysTasksProps> = ({
   onToggle,
   onEdit,
   onDelete,
+  ...actions
 }) => {
   const { language } = useLanguage();
   const titleId = useId();
@@ -23,7 +29,7 @@ export const OtherDaysTasks: React.FC<OtherDaysTasksProps> = ({
   if (tasks.length === 0) return null;
 
   const { urgent, blocking, important, noPriority } = organizeByPriority(tasks);
-  const handlers = { onToggle, onEdit, onDelete };
+  const handlers = { onToggle, onEdit, onDelete, ...actions };
 
   return (
     <section aria-labelledby={titleId} className="space-y-4 pt-4 border-t border-outline-variant/60">

@@ -74,8 +74,8 @@ export const TaskPriorityGroup: React.FC<TaskPriorityGroupProps> = ({
             onToggle={() => onToggle(task.id, task.status)}
             onEdit={() => onEdit(task)}
             onDelete={() => onDelete(task.id)}
-            onFocus={() => onFocus?.(task)}
-            onStartPomodoro={() => onStartPomodoro?.(task.id)}
+            onFocus={onFocus && (() => onFocus(task))}
+            onStartPomodoro={onStartPomodoro && (() => onStartPomodoro(task.id))}
             onPomodoroUpdate={(pomodoros) => onPomodoroUpdate?.(task.id, pomodoros)}
           />
         ))}
