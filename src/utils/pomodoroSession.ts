@@ -18,6 +18,7 @@ export interface PomodoroSession {
 export interface PendingCount {
   taskId: string;
   blocoId: string | null;
+  taskTitle: string;
   count: number;
 }
 
@@ -25,7 +26,7 @@ export interface PomodoroStore {
   userId: string | null;
   cycleCount: number;
   session: PomodoroSession | null;
-  pending: PendingCount | null;
+  pending: PendingCount[]; // uma entrada por tarefa
 }
 
 export interface PomodoroDurations {
@@ -39,7 +40,29 @@ export const emptyStore = (userId: string | null): PomodoroStore => ({
   userId,
   cycleCount: 0,
   session: null,
-  pending: null,
+  pending: [],
+});
+
+const queuePending = (pending: PendingCount[], item: PendingCount): PendingCount[] => {
+  const previous = pending.find((entry) => entry.taskId === item.taskId);
+  return [
+    ...pending.filter((entry) => entry.taskId !== item.taskId),
+    { ...item, count: Math.max(item.count, previous?.count ?? 0) },
+  ];
+};
+
+/** O banco já tem `saved`: tira a pendência coberta e alinha a sessão da mesma tarefa. */
+export const confirmPending = (
+  store: PomodoroStore,
+  taskId: string,
+  saved: number
+): PomodoroStore => ({
+  ...store,
+  pending: store.pending.filter((entry) => entry.taskId !== taskId || entry.count > saved),
+  session:
+    store.session?.taskId === taskId && store.session.completedCount < saved
+      ? { ...store.session, completedCount: saved }
+      : store.session,
 });
 
 export const getRemaining = (session: PomodoroSession, now: number) =>
@@ -69,7 +92,12 @@ export function finishPhase(
   return {
     ...store,
     cycleCount: isLong ? 0 : cycles,
-    pending: { taskId: session.taskId, blocoId: session.blocoId, count: completedCount },
+    pending: queuePending(store.pending, {
+      taskId: session.taskId,
+      blocoId: session.blocoId,
+      taskTitle: session.taskTitle,
+      count: completedCount,
+    }),
     session:
       autoStart && breakEndsAt <= now
         ? null
