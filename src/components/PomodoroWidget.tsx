@@ -80,8 +80,7 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
 
   const bgType = config?.fundo_pomodoro_tipo || "padrao";
   let bgStyle: React.CSSProperties = {
-    left: `${position.x}px`,
-    top: `${position.y}px`,
+    transform: `translate(${position.x}px, ${position.y}px)`,
   };
 
   if (isBreakTime) {
@@ -106,7 +105,7 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
 
   return createPortal(
     <div
-      className={`fixed border-2 ${borderColor} rounded-2xl p-4 shadow-lg w-[calc(100vw-2.5rem)] max-w-80 z-40 overflow-hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+      className={`fixed left-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:left-auto md:right-24 md:bottom-6 border-2 ${borderColor} rounded-2xl p-4 shadow-lg w-[calc(100vw-2.5rem)] max-w-80 z-40 overflow-hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
       style={bgStyle}
       onMouseDown={handleMouseDown}
     >
@@ -126,7 +125,10 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
         <div className="flex gap-1">
           {onMaximize && (
             <button
+              type="button"
               onClick={onMaximize}
+              aria-label="Abrir em tela cheia"
+              title="Abrir em tela cheia"
               className={`p-1.5 rounded hover:bg-black/10 transition-colors`}
             >
               <Maximize2 size={16} className={textColor} />
