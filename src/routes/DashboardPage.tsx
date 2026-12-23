@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useBlocos } from "../hooks/useBlocos";
 import { useTasks } from "../hooks/useTasks";
+import { useTaskActions } from "../hooks/useTaskActions";
 import { useBlocosDoDia } from "../hooks/useBlocosDoDia";
 import { useEventosCalendario } from "../hooks/useEventosCalendario";
 import { Card, TaskModal, EventoModal, DayPlanSection, DoneTodaySection, SkeletonLoader, ErrorState } from "../components";
@@ -29,6 +30,7 @@ export const DashboardPage: React.FC = () => {
     reorderBlocosDoDia,
     updateBlocoDoDia,
   } = useBlocosDoDia();
+  const { taskActions, focusMode } = useTaskActions(tasks, updateTask);
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -352,6 +354,7 @@ export const DashboardPage: React.FC = () => {
                           setIsTaskModalOpen(true);
                         }}
                         onDelete={setTaskToDelete}
+                        {...taskActions}
                       />
                       <TaskPriorityGroup
                         tasks={displayByPriority.blocking}
@@ -362,6 +365,7 @@ export const DashboardPage: React.FC = () => {
                           setIsTaskModalOpen(true);
                         }}
                         onDelete={setTaskToDelete}
+                        {...taskActions}
                       />
                       <TaskPriorityGroup
                         tasks={displayByPriority.important}
@@ -372,6 +376,7 @@ export const DashboardPage: React.FC = () => {
                           setIsTaskModalOpen(true);
                         }}
                         onDelete={setTaskToDelete}
+                        {...taskActions}
                       />
                       <TaskPriorityGroup
                         tasks={displayByPriority.noPriority}
@@ -382,6 +387,7 @@ export const DashboardPage: React.FC = () => {
                           setIsTaskModalOpen(true);
                         }}
                         onDelete={setTaskToDelete}
+                        {...taskActions}
                       />
                       
                       {allGrouped.length > 6 && (
@@ -410,6 +416,7 @@ export const DashboardPage: React.FC = () => {
                     setIsTaskModalOpen(true);
                   }}
                   onDelete={setTaskToDelete}
+                  {...taskActions}
                 />
                 {otherDaysTasks.length > 6 && (
                   <div className="flex justify-center">
@@ -543,6 +550,8 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </Card>
+
+      {focusMode}
 
       {isTaskModalOpen && (
         <TaskModal
