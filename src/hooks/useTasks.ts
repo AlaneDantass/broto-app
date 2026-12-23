@@ -11,6 +11,7 @@ import {
   subscribeCacheKey,
   subscribeSharedRealtime,
 } from "../utils/hookCache";
+import { onTasksChanged } from "../utils/taskEvents";
 
 async function getOrCreateHiddenSemBlocoId(userId: string): Promise<string> {
   const { data: existing } = await supabase
@@ -142,7 +143,10 @@ export const useTasks = (blocoId?: string) => {
       scope
     );
 
+    const unsubChanged = onTasksChanged(() => void fetchTasks(true));
+
     return () => {
+      unsubChanged();
       unsubCache();
       unsubRealtime();
     };

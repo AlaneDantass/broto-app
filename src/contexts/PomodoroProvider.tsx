@@ -9,7 +9,11 @@ import { useTasks } from "../hooks/useTasks";
 import { PomodoroSessionScreen } from "../components/PomodoroSessionScreen";
 import { PomodoroWidget } from "../components/PomodoroWidget";
 import { playRewardSound, unlockAudioContext } from "../utils/rewardSound";
+import { savePomodoroCount } from "../utils/pomodoroSave";
+import { emitTasksChanged } from "../utils/taskEvents";
+import { invalidateCachePrefix } from "../utils/hookCache";
 import {
+  confirmPending,
   emptyStore,
   finishPhase,
   getRemaining,
@@ -26,7 +30,10 @@ const PUBLIC_ROUTES = ["/login", "/privacidade", "/termos"];
 const readStore = (): PomodoroStore => {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw) as PomodoroStore;
+    if (raw) {
+      const stored = JSON.parse(raw) as PomodoroStore;
+      return { ...stored, pending: Array.isArray(stored.pending) ? stored.pending : [] };
+    }
   } catch (err) {
     console.error("Erro ao restaurar o Pomodoro:", err);
   }
@@ -35,7 +42,7 @@ const readStore = (): PomodoroStore => {
 
 const writeStore = (store: PomodoroStore) => {
   try {
-    if (store.session || store.pending || store.cycleCount) sessionStorage.setItem(STORE_KEY, JSON.stringify(store));
+    if (store.session || store.pending.length || store.cycleCount) sessionStorage.setItem(STORE_KEY, JSON.stringify(store));
     else sessionStorage.removeItem(STORE_KEY);
   } catch (err) {
     console.error("Erro ao guardar o Pomodoro:", err);
@@ -47,11 +54,14 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const { config, loading: configLoading } = useConfiguracoes();
   const { somRecompensaAtivo } = useSensorial();
   const { pathname } = useLocation();
+  const { language } = useLanguage();
 
   const [store, setStore] = useState<PomodoroStore>(readStore);
   const [now, setNow] = useState(() => Date.now());
   const storeRef = useRef(store);
   const previousUserRef = useRef<string | null>(null);
+  const savingRef = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   // Grava antes de renderizar: um reload não repete uma fase já encerrada.
   const commit = useCallback((next: PomodoroStore) => {
@@ -68,12 +78,16 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const loggedOut = !userId && previousUserRef.current !== null;
     const otherUser = !!userId && storeRef.current.userId !== userId;
     previousUserRef.current = userId;
-    if (loggedOut || otherUser) commit(emptyStore(userId));
+    if (loggedOut || otherUser) {
+      commit(emptyStore(userId));
+      setSaveFailed(false);
+    }
   }, [authLoading, user, commit]);
 
   const isOwner = !!user && store.userId === user.id;
   const session = isOwner ? store.session : null;
-  const pending = isOwner ? store.pending : null;
+  const pending = isOwner ? store.pending : [];
+  const pendingKey = pending.map((item) => `${item.taskId}:${item.count}`).join();
   const timeRemaining = session ? getRemaining(session, now) : 0;
   const isRunning = !!session && session.endsAt !== null;
 
@@ -106,6 +120,40 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     commit(next);
   }, [isRunning, timeRemaining, configLoading, config, somRecompensaAtivo, commit]);
 
+  // Uma gravação por vez, uma entrada por tarefa. Só o que falhou continua pendente.
+  const flushPending = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const failed = new Set<string>();
+    const userId = storeRef.current.userId;
+    try {
+      while (userId && storeRef.current.userId === userId) {
+        const item = storeRef.current.pending.find(
+          (entry) => !failed.has(`${entry.taskId}:${entry.count}`)
+        );
+        if (!item) break;
+        try {
+          const saved = await savePomodoroCount(userId, item.taskId, item.count);
+          if (storeRef.current.userId !== userId) break;
+          if (saved === null) throw new Error("Tarefa não encontrada");
+          commit(confirmPending(storeRef.current, item.taskId, saved));
+          invalidateCachePrefix(`tasks:${userId}:`);
+          emitTasksChanged();
+        } catch (err) {
+          console.error("Erro ao salvar pomodoro:", err);
+          failed.add(`${item.taskId}:${item.count}`);
+        }
+      }
+      setSaveFailed(failed.size > 0);
+    } finally {
+      savingRef.current = false;
+    }
+  }, [commit]);
+
+  useEffect(() => {
+    if (pendingKey) void flushPending();
+  }, [pendingKey, flushPending]);
+
   useEffect(() => {
     try {
       if (session) {
@@ -132,7 +180,7 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       void unlockAudioContext();
       const seconds = (config?.duracao_pomodoro_minutos || 25) * 60;
       const current = storeRef.current.userId === user.id ? storeRef.current : emptyStore(user.id);
-      const unsaved = current.pending?.taskId === task.id ? current.pending.count : 0;
+      const unsaved = current.pending.find((item) => item.taskId === task.id)?.count ?? 0;
       commit({
         ...current,
         session: {
@@ -158,13 +206,27 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   return (
     <PomodoroContext.Provider value={controls}>
       {children}
-      {showUi && (session || pending) && (
+      {showUi && session && (
         <PomodoroOverlay
-          key={session?.blocoId ?? pending?.blocoId ?? "all"}
+          key={session.blocoId ?? "all"}
           store={store}
           timeRemaining={timeRemaining}
           storeRef={storeRef}
           commit={commit}
+        />
+      )}
+      {showUi && saveFailed && pending.length > 0 && (
+        <PomodoroAlert
+          onRetry={() => {
+            setSaveFailed(false);
+            void flushPending();
+          }}
+          message={
+            language === "en"
+              ? "Couldn't save the Pomodoro to your task."
+              : "Não foi possível salvar o Pomodoro na tarefa."
+          }
+          action={language === "en" ? "Try again" : "Tentar de novo"}
         />
       )}
     </PomodoroContext.Provider>
@@ -178,40 +240,34 @@ interface OverlayProps {
   commit: (next: PomodoroStore) => void;
 }
 
-// Montado só com Pomodoro ativo ou contagem pendente, para não buscar tarefas à toa.
+const PomodoroAlert: React.FC<{ message: string; action: string; onRetry: () => void }> = ({
+  message,
+  action,
+  onRetry,
+}) => (
+  <div
+    role="alert"
+    className="fixed top-3 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[10000] flex items-center gap-3 rounded-xl border border-error bg-error-container px-4 py-3 text-body-sm text-on-error-container shadow-lg"
+  >
+    <span className="flex-1">{message}</span>
+    <button type="button" className="min-h-[36px] px-3 rounded-lg font-semibold underline" onClick={onRetry}>
+      {action}
+    </button>
+  </div>
+);
+
+// Montado só com Pomodoro ativo, para não buscar tarefas à toa.
 const PomodoroOverlay: React.FC<OverlayProps> = ({ store, timeRemaining, storeRef, commit }) => {
-  const { session, pending } = store;
+  const { session } = store;
   const { language } = useLanguage();
-  const { tasks, updateTask } = useTasks(session?.blocoId ?? pending?.blocoId ?? undefined);
-  const [saveError, setSaveError] = useState(false);
-  const [retry, setRetry] = useState(0);
-  const savingRef = useRef(false);
+  const { tasks, updateTask } = useTasks(session?.blocoId ?? undefined);
+  const [completeFailed, setCompleteFailed] = useState(false);
 
   const patch = (changes: Partial<NonNullable<PomodoroStore["session"]>>) => {
     const current = storeRef.current;
     if (current.session) commit({ ...current, session: { ...current.session, ...changes } });
   };
   const stop = () => commit({ ...storeRef.current, session: null });
-
-  useEffect(() => {
-    if (!pending || savingRef.current) return;
-    savingRef.current = true;
-    updateTask(pending.taskId, { pomodoros_concluidos: pending.count })
-      .then(() => {
-        setSaveError(false);
-        const current = storeRef.current;
-        if (current.pending === pending) commit({ ...current, pending: null });
-      })
-      .catch((err) => {
-        console.error("Erro ao salvar pomodoro:", err);
-        setSaveError(true);
-      })
-      .finally(() => {
-        savingRef.current = false;
-      });
-    // updateTask muda a cada render; só uma nova contagem ou "tentar de novo" grava.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, retry]);
 
   const isMinimized = session?.isMinimized ?? false;
   const isFullScreen = !!session && !isMinimized;
@@ -244,11 +300,11 @@ const PomodoroOverlay: React.FC<OverlayProps> = ({ store, timeRemaining, storeRe
         status: "concluida",
         concluido_em: new Date().toISOString(),
       });
-      setSaveError(false);
+      setCompleteFailed(false);
       stop();
     } catch (err) {
       console.error("Erro ao concluir tarefa:", err);
-      setSaveError(true);
+      setCompleteFailed(true);
     }
   };
 
@@ -291,28 +347,15 @@ const PomodoroOverlay: React.FC<OverlayProps> = ({ store, timeRemaining, storeRe
         />
       )}
 
-      {saveError && (
-        <div
-          role="alert"
-          className="fixed top-3 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[10000] flex items-center gap-3 rounded-xl border border-error bg-error-container px-4 py-3 text-body-sm text-on-error-container shadow-lg"
-        >
-          <span className="flex-1">
-            {language === "en"
-              ? "Couldn't save the Pomodoro to your task."
-              : "Não foi possível salvar o Pomodoro na tarefa."}
-          </span>
-          <button
-            type="button"
-            className="min-h-[36px] px-3 rounded-lg font-semibold underline"
-            onClick={() => {
-              setSaveError(false);
-              if (pending) setRetry((value) => value + 1);
-              else void completeTask();
-            }}
-          >
-            {language === "en" ? "Try again" : "Tentar de novo"}
-          </button>
-        </div>
+      {completeFailed && (
+        <PomodoroAlert
+          onRetry={() => {
+            setCompleteFailed(false);
+            void completeTask();
+          }}
+          message={language === "en" ? "Couldn't complete the task." : "Não foi possível concluir a tarefa."}
+          action={language === "en" ? "Try again" : "Tentar de novo"}
+        />
       )}
     </>
   );
