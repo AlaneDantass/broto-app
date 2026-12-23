@@ -8,6 +8,9 @@ import { useAuth } from "../contexts/AuthContext";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { getNextOrderForPriority } from "../utils/taskOrder";
 import { usePomodoro } from "../hooks/usePomodoro";
+import { useDesvios } from "../hooks/useDesvios";
+import { useConfiguracoes } from "../hooks/useConfiguracoes";
+import { playRewardSound } from "../utils/rewardSound";
 import {
   TaskModal,
   FocusMode,
@@ -16,6 +19,7 @@ import {
   TaskPriorityGroup,
   SkeletonLoader,
   GridContainer,
+  CaptureDesvioModal,
   DescricaoTexto,
   LinksBlocoSection,
   DatasImportantesSection,
@@ -31,11 +35,14 @@ export const BlocoDetailPage: React.FC = () => {
   const { tasks, loading, error, createTask, updateTask, deleteTask, toggleTask } =
     useTasks(blocoId);
   const pomodoro = usePomodoro();
+  const { createDesvio } = useDesvios();
+  const { config } = useConfiguracoes();
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusTask, setFocusTask] = useState<Task | null>(null);
+  const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [blocoFromDb, setBlocoFromDb] = useState<Bloco | null>(null);
   const [loadingBloco, setLoadingBloco] = useState(true);
@@ -166,15 +173,24 @@ export const BlocoDetailPage: React.FC = () => {
     setTaskToDelete(taskId);
   };
 
-  const handleSaveFocusTime = async (timeSpent: number) => {
+  // Erros sobem para o FocusMode, que avisa e continua aberto.
+  const handleCompleteFocus = async (timeSpent: number) => {
     if (!focusTask) return;
-    try {
-      await updateTask(focusTask.id, {
-        tempo_gasto_minutos: focusTask.tempo_gasto_minutos + timeSpent,
-      });
-    } catch (err) {
-      console.error("Erro ao salvar tempo:", err);
-    }
+    await updateTask(focusTask.id, {
+      tempo_gasto_minutos: (focusTask.tempo_gasto_minutos || 0) + timeSpent,
+      status: "concluida",
+      concluido_em: new Date().toISOString(),
+    });
+    if (config?.som_recompensa_ativo ?? true) playRewardSound();
+  };
+
+  const handleCaptureDesvio = async (texto: string, originTaskId?: string) => {
+    await createDesvio({
+      texto,
+      origem_task_id: originTaskId,
+      origem_texto: focusTask?.titulo,
+      concluido: false,
+    });
   };
 
   const handlePomodoroUpdate = async (taskId: string, pomodoros: number | null) => {
@@ -537,7 +553,17 @@ export const BlocoDetailPage: React.FC = () => {
         <FocusMode
           task={focusTask}
           onClose={() => setFocusTask(null)}
-          onSave={handleSaveFocusTime}
+          onSave={handleCompleteFocus}
+          onCaptureDesvio={() => setIsCaptureOpen(true)}
+        />
+      )}
+
+      {focusTask && isCaptureOpen && (
+        <CaptureDesvioModal
+          isOpen
+          onClose={() => setIsCaptureOpen(false)}
+          onSubmit={handleCaptureDesvio}
+          focusTask={focusTask}
         />
       )}
 
