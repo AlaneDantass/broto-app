@@ -12,6 +12,7 @@ import {
   Minus,
   Play,
   MoreVertical,
+  X,
 } from "lucide-react";
 import { ChecklistItems } from "./ChecklistItems";
 import { DescricaoTexto } from "./DescricaoTexto";
@@ -34,7 +35,7 @@ interface TaskCardProps {
 }
 
 interface TaskCardPropsWithPomodoroUpdate extends TaskCardProps {
-  onPomodoroUpdate?: (pomodoros_estimados: number | null) => void;
+  onPomodoroUpdate?: (pomodoros_estimados: number | null) => void | Promise<void>;
 }
 
 export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
@@ -53,6 +54,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [showPomodoroEditor, setShowPomodoroEditor] = React.useState(false);
   const [showMoveMenu, setShowMoveMenu] = React.useState(false);
+  const [estimateFailed, setEstimateFailed] = React.useState(false);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -93,6 +95,18 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
     const top = above >= min ? above : Math.max(min, max - box.height);
     menu.style.transform = `translateY(${top - box.top}px)`;
   }, [showMoveMenu, blocos.length]);
+
+  // O número exibido vem da tarefa: se a gravação falhar, continua o valor salvo.
+  const saveEstimate = async (value: number | null) => {
+    setEstimateFailed(false);
+    try {
+      await onPomodoroUpdate?.(value);
+      if (value === null) setShowPomodoroEditor(false);
+    } catch (err) {
+      console.error("Erro ao atualizar pomodoros:", err);
+      setEstimateFailed(true);
+    }
+  };
 
   const isCompleted = task.status === "concluida";
   const isLooseTask = !task.bloco_id || task.contexto === "sem_bloco";
@@ -431,9 +445,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               type="button"
               aria-label={language === "en" ? "Decrease pomodoros" : "Diminuir pomodoros"}
               onClick={() => {
-                const newValue = Math.max(0, (task.pomodoros_estimados || 0) - 1) || null;
-                onPomodoroUpdate?.(newValue);
-                if (newValue === null) setShowPomodoroEditor(false);
+                void saveEstimate(Math.max(0, (task.pomodoros_estimados || 0) - 1) || null);
               }}
               className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-container-high rounded border border-outline-variant transition-colors"
             >
@@ -446,14 +458,35 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               type="button"
               aria-label={language === "en" ? "Increase pomodoros" : "Aumentar pomodoros"}
               onClick={() => {
-                const newValue = (task.pomodoros_estimados || 0) + 1;
-                onPomodoroUpdate?.(newValue);
+                void saveEstimate((task.pomodoros_estimados || 0) + 1);
               }}
               className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-container-high rounded border border-outline-variant transition-colors"
             >
               <Plus size={16} className="text-on-surface" aria-hidden="true" />
             </button>
           </div>
+        </div>
+      )}
+
+      {estimateFailed && (
+        <div
+          role="alert"
+          className="mt-3 flex items-center gap-2 rounded-lg border border-error bg-error-container pl-3 pr-1 py-1 text-body-sm text-on-error-container"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="flex-1">
+            {language === "en"
+              ? "Couldn't save the estimate. Try again."
+              : "Não foi possível salvar a estimativa. Tente de novo."}
+          </span>
+          <button
+            type="button"
+            onClick={() => setEstimateFailed(false)}
+            aria-label={language === "en" ? "Dismiss warning" : "Fechar aviso"}
+            className="w-9 h-9 flex-shrink-0 inline-flex items-center justify-center rounded-lg hover:bg-black/10"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 

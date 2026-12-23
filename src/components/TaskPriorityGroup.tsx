@@ -13,7 +13,7 @@ interface TaskPriorityGroupProps {
   onDelete: (id: string) => void;
   onFocus?: (task: Task) => void;
   onStartPomodoro?: (taskId: string) => void;
-  onPomodoroUpdate?: (taskId: string, pomodoros: number | null) => void;
+  onPomodoroUpdate?: (taskId: string, pomodoros: number | null) => void | Promise<void>;
 }
 
 export const TaskPriorityGroup: React.FC<TaskPriorityGroupProps> = ({
