@@ -47,6 +47,41 @@ function requireId(args: Args, field = "id"): string {
   return val;
 }
 
+async function assertOwnership(
+  supabase: SupabaseClient,
+  table: "blocos" | "tasks",
+  id: string,
+  usuarioId: string,
+  label: string
+): Promise<void> {
+  const { data, error } = await supabase
+    .from(table)
+    .select("id")
+    .eq("id", id)
+    .eq("usuario_id", usuarioId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Erro ao validar posse de ${label}: ${error.message}`);
+  }
+  if (!data?.id) {
+    throw new Error(`${label} não encontrado ou não pertence ao usuário.`);
+  }
+}
+
+function validateHttpUrl(rawUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error("URL inválida. Use um endereço completo com http:// ou https://.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Protocolo de URL não permitido. Use apenas http:// ou https://.");
+  }
+  return parsed.toString();
+}
+
 function todayDateLocal(): string {
   // America/Sao_Paulo / Fortaleza (-03:00) fallback when client omits date
   const now = new Date(Date.now() - 3 * 60 * 60 * 1000);
@@ -707,6 +742,7 @@ const HANDLERS: Record<string, ToolHandler> = {
 
     if (action === "add") {
       const blocoId = requireId(args, "bloco_id");
+      await assertOwnership(supabase, "blocos", blocoId, usuarioId, "Bloco");
       const { data, error } = await supabase
         .from("blocos_do_dia")
         .upsert(
@@ -763,7 +799,11 @@ const HANDLERS: Record<string, ToolHandler> = {
       .order("criado_em", { ascending: false })
       .limit(limite);
 
-    if (str(args.bloco_id)) query = query.eq("bloco_id", str(args.bloco_id));
+    const filterBlocoId = str(args.bloco_id);
+    if (filterBlocoId) {
+      await assertOwnership(supabase, "blocos", filterBlocoId, usuarioId, "Bloco");
+      query = query.eq("bloco_id", filterBlocoId);
+    }
     if (str(args.status)) query = query.eq("status", str(args.status));
     if (bool(args.apenas_foco) === true) query = query.eq("foco_atual", true);
     if (str(args.prazo_data)) query = query.eq("prazo_data", str(args.prazo_data));
@@ -775,6 +815,10 @@ const HANDLERS: Record<string, ToolHandler> = {
 
   async create_task(supabase, usuarioId, args) {
     const titulo = requireId(args, "titulo");
+    const targetBlocoId = str(args.bloco_id);
+    if (targetBlocoId) {
+      await assertOwnership(supabase, "blocos", targetBlocoId, usuarioId, "Bloco");
+    }
     if (bool(args.foco_atual) === true) {
       await supabase
         .from("tasks")
@@ -824,6 +868,10 @@ const HANDLERS: Record<string, ToolHandler> = {
 
   async update_task(supabase, usuarioId, args) {
     const id = requireId(args);
+    const targetBlocoId = str(args.bloco_id);
+    if (targetBlocoId) {
+      await assertOwnership(supabase, "blocos", targetBlocoId, usuarioId, "Bloco");
+    }
     const updates = pickDefined(args, [
       "bloco_id",
       "titulo",
@@ -953,6 +1001,7 @@ const HANDLERS: Record<string, ToolHandler> = {
     const action = requireId(args, "action");
     if (action === "list") {
       const taskId = requireId(args, "task_id");
+      await assertOwnership(supabase, "tasks", taskId, usuarioId, "Tarefa");
       const { data, error } = await supabase
         .from("checklist_items")
         .select("*")
@@ -964,6 +1013,7 @@ const HANDLERS: Record<string, ToolHandler> = {
     }
     if (action === "create") {
       const taskId = requireId(args, "task_id");
+      await assertOwnership(supabase, "tasks", taskId, usuarioId, "Tarefa");
       const texto = requireId(args, "texto");
       const { data, error } = await supabase
         .from("checklist_items")
@@ -1033,12 +1083,16 @@ const HANDLERS: Record<string, ToolHandler> = {
     const duracaoMin = num(args.duracao_minutos);
     const descricao = str(args.descricao);
     const shouldSyncGoogle = bool(args.sincronizar_google) ?? true;
+    const eventoBlocoId = str(args.bloco_id) || null;
+    if (eventoBlocoId) {
+      await assertOwnership(supabase, "blocos", eventoBlocoId, usuarioId, "Bloco");
+    }
 
     const { data: created, error } = await supabase
       .from("eventos_calendario")
       .insert({
         usuario_id: usuarioId,
-        bloco_id: str(args.bloco_id) || null,
+        bloco_id: eventoBlocoId,
         titulo,
         data: dataStr,
         hora,
@@ -1076,6 +1130,10 @@ const HANDLERS: Record<string, ToolHandler> = {
 
   async update_evento(supabase, usuarioId, args) {
     const id = requireId(args);
+    const eventoBlocoId = str(args.bloco_id);
+    if (eventoBlocoId) {
+      await assertOwnership(supabase, "blocos", eventoBlocoId, usuarioId, "Bloco");
+    }
     const updates = pickDefined(args, ["titulo", "data", "hora", "tipo", "cor", "bloco_id"]);
 
     const { data: updated, error } = await supabase
@@ -1209,18 +1267,23 @@ const HANDLERS: Record<string, ToolHandler> = {
   async manage_anotacao(supabase, usuarioId, args) {
     const action = requireId(args, "action");
     if (action === "list") {
+      const filterBlocoId = str(args.bloco_id);
+      if (filterBlocoId) {
+        await assertOwnership(supabase, "blocos", filterBlocoId, usuarioId, "Bloco");
+      }
       let q = supabase
         .from("anotacoes")
         .select("*")
         .eq("usuario_id", usuarioId)
         .order("atualizado_em", { ascending: false });
-      if (str(args.bloco_id)) q = q.eq("bloco_id", str(args.bloco_id));
+      if (filterBlocoId) q = q.eq("bloco_id", filterBlocoId);
       const { data, error } = await q;
       if (error) throw new Error(error.message);
       return data || [];
     }
     if (action === "create") {
       const blocoId = requireId(args, "bloco_id");
+      await assertOwnership(supabase, "blocos", blocoId, usuarioId, "Bloco");
       const titulo = requireId(args, "titulo");
       const { data, error } = await supabase
         .from("anotacoes")
@@ -1266,6 +1329,7 @@ const HANDLERS: Record<string, ToolHandler> = {
     const action = requireId(args, "action");
     if (action === "list") {
       const blocoId = requireId(args, "bloco_id");
+      await assertOwnership(supabase, "blocos", blocoId, usuarioId, "Bloco");
       const { data, error } = await supabase
         .from("links_bloco")
         .select("*")
@@ -1277,8 +1341,9 @@ const HANDLERS: Record<string, ToolHandler> = {
     }
     if (action === "create") {
       const blocoId = requireId(args, "bloco_id");
+      await assertOwnership(supabase, "blocos", blocoId, usuarioId, "Bloco");
       const titulo = requireId(args, "titulo");
-      const url = requireId(args, "url");
+      const url = validateHttpUrl(requireId(args, "url"));
       const { data, error } = await supabase
         .from("links_bloco")
         .insert({
@@ -1309,18 +1374,23 @@ const HANDLERS: Record<string, ToolHandler> = {
   async manage_data_importante(supabase, usuarioId, args) {
     const action = requireId(args, "action");
     if (action === "list") {
+      const filterBlocoId = str(args.bloco_id);
+      if (filterBlocoId) {
+        await assertOwnership(supabase, "blocos", filterBlocoId, usuarioId, "Bloco");
+      }
       let q = supabase
         .from("datas_importantes")
         .select("*")
         .eq("usuario_id", usuarioId)
         .order("data", { ascending: true });
-      if (str(args.bloco_id)) q = q.eq("bloco_id", str(args.bloco_id));
+      if (filterBlocoId) q = q.eq("bloco_id", filterBlocoId);
       const { data, error } = await q;
       if (error) throw new Error(error.message);
       return data || [];
     }
     if (action === "create") {
       const blocoId = requireId(args, "bloco_id");
+      await assertOwnership(supabase, "blocos", blocoId, usuarioId, "Bloco");
       const titulo = requireId(args, "titulo");
       const dataStr = requireId(args, "data");
       const { data, error } = await supabase
@@ -1483,13 +1553,17 @@ const HANDLERS: Record<string, ToolHandler> = {
     }
     if (action === "capturar") {
       const texto = requireId(args, "texto");
+      const origemTaskId = str(args.origem_task_id);
+      if (origemTaskId) {
+        await assertOwnership(supabase, "tasks", origemTaskId, usuarioId, "Tarefa de origem");
+      }
       const { data, error } = await supabase
         .from("desvios")
         .insert({
           usuario_id: usuarioId,
           texto,
           origem_texto: str(args.origem_texto),
-          origem_task_id: str(args.origem_task_id),
+          origem_task_id: origemTaskId,
           tag: str(args.tag) || "UNRELATED",
           concluido: false,
         })

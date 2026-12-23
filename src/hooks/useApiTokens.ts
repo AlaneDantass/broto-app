@@ -7,6 +7,7 @@ export interface BrotoApiToken {
   nome: string;
   token_prefixo: string;
   ultimo_uso_em: string | null;
+  expira_em: string | null;
   criado_em: string;
 }
 
@@ -38,7 +39,7 @@ export const useApiTokens = () => {
   const loadTokens = useCallback(async (userId: string) => {
     const { data, error: err } = await supabase
       .from("broto_api_tokens")
-      .select("id, nome, token_prefixo, ultimo_uso_em, criado_em")
+      .select("id, nome, token_prefixo, ultimo_uso_em, expira_em, criado_em")
       .eq("usuario_id", userId)
       .is("revogado_em", null)
       .order("criado_em", { ascending: false });
@@ -118,11 +119,9 @@ export const useApiTokens = () => {
     setRevokingId(id);
     setError(null);
     try {
-      const { error: err } = await supabase
-        .from("broto_api_tokens")
-        .update({ revogado_em: new Date().toISOString() })
-        .eq("id", id)
-        .eq("usuario_id", user.id);
+      const { error: err } = await supabase.rpc("revoke_broto_api_token", {
+        p_token_id: id,
+      });
 
       if (err) throw err;
       setTokens((prev) => prev.filter((t) => t.id !== id));
@@ -134,8 +133,8 @@ export const useApiTokens = () => {
   };
 
   return {
-    tokens,
-    loading,
+    tokens: user ? tokens : [],
+    loading: user ? loading : false,
     creating,
     revokingId,
     error,
