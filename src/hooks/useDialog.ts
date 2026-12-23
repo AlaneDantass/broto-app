@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 // Pilha de diálogos abertos: só o do topo responde a Esc e Tab.
 const stack: symbol[] = [];
@@ -21,20 +21,23 @@ export function useDialog(
   onClose: () => void
 ) {
   const onCloseRef = useRef(onClose);
-  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   });
 
   // Capturado durante o render, antes de um autoFocus interno roubar o foco.
-  if (!isOpen) openerRef.current = null;
-  else if (!openerRef.current) openerRef.current = document.activeElement as HTMLElement | null;
+  const readOpener = () => ({
+    isOpen,
+    element: isOpen ? (document.activeElement as HTMLElement | null) : null,
+  });
+  const [opened, setOpened] = useState(readOpener);
+  if (opened.isOpen !== isOpen) setOpened(readOpener());
+  const opener = opened.element;
 
   useEffect(() => {
     if (!isOpen) return;
     const id = Symbol("dialog");
-    const opener = openerRef.current;
     const node = ref.current;
     stack.push(id);
     document.documentElement.style.overflow = "hidden";
@@ -88,5 +91,5 @@ export function useDialog(
         if (focusIsLost && opener?.isConnected) opener.focus();
       });
     };
-  }, [isOpen, ref]);
+  }, [isOpen, ref, opener]);
 }
