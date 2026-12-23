@@ -360,6 +360,8 @@ const PomodoroOverlay: React.FC<OverlayProps> = ({
         status: "concluida",
         concluido_em: new Date().toISOString(),
       });
+      // O cronômetro só recarrega o próprio bloco: avisa as listas de Início e Hoje.
+      emitTasksChanged();
       onCompleteError(null);
       // Nova tentativa pode vir depois de outro Pomodoro começar: não encerra o dele.
       if (storeRef.current.session?.taskId === session.taskId) stop();
