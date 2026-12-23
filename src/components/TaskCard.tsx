@@ -55,6 +55,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const [showMoveMenu, setShowMoveMenu] = React.useState(false);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
 
   // A exclusão termina depois que o diálogo fecha: se o card sai com o foco, ele vai para o conteúdo.
   React.useLayoutEffect(() => {
@@ -75,6 +76,23 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
 
   const { blocos: hookBlocos } = useBlocos();
   const blocos = blocosProp ?? hookBlocos;
+
+  // No celular o menu abre para cima (ou se ajusta) quando não cabe acima da barra de baixo.
+  React.useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const trigger = menuTriggerRef.current;
+    if (!menu || !trigger || !window.matchMedia("(max-width: 767px)").matches) return;
+    menu.style.transform = "";
+    const box = menu.getBoundingClientRect();
+    const main = document.getElementById("main-content")?.getBoundingClientRect();
+    const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
+    const min = Math.max(main?.top ?? 0, 0) + 8;
+    const max = Math.min(main?.bottom ?? window.innerHeight, nav?.top ?? window.innerHeight) - 8;
+    if (box.bottom <= max) return;
+    const above = trigger.getBoundingClientRect().top - 4 - box.height;
+    const top = above >= min ? above : Math.max(min, max - box.height);
+    menu.style.transform = `translateY(${top - box.top}px)`;
+  }, [showMoveMenu, blocos.length]);
 
   const isCompleted = task.status === "concluida";
   const isLooseTask = !task.bloco_id || task.contexto === "sem_bloco";
@@ -104,7 +122,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
     <div
       ref={cardRef}
       className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
-        isCompleted ? "opacity-60" : ""
+        isCompleted ? (showMoveMenu ? "max-md:transition-none md:opacity-60" : "opacity-60") : ""
       }`}
     >
       {/* Header */}
@@ -315,14 +333,15 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
             {showMoveMenu && (
               <>
                 <div
-                  className="fixed inset-0 z-10"
+                  className="fixed inset-0 z-50 md:z-10"
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowMoveMenu(false);
                   }}
                 />
                 <div
-                  className="absolute right-0 top-full mt-1 w-56 bg-surface rounded-xl shadow-lg border border-outline-variant z-20 py-1"
+                  ref={menuRef}
+                  className="absolute right-0 top-full mt-1 w-56 bg-surface rounded-xl shadow-lg border border-outline-variant z-50 md:z-20 py-1"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Ações rápidas visíveis no mobile */}
