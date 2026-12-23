@@ -1,6 +1,7 @@
-import React, { useEffect, useId } from "react";
+import React, { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useDialog } from "../hooks/useDialog";
 
 interface ModalProps {
   isOpen: boolean;
@@ -12,23 +13,8 @@ interface ModalProps {
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title }) => {
   const titleId = useId();
 
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-
-    if (isOpen) {
-      document.addEventListener("keydown", handleEscape);
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-      document.documentElement.style.overflow = "unset";
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialog(dialogRef, isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -40,10 +26,12 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title }
     >
       {/* Modal / Mobile Bottom Sheet */}
       <div
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        className="relative bg-surface sm:bg-surface-container rounded-t-2xl sm:rounded-lg shadow-xl sm:shadow-lg px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 max-h-[88vh] sm:max-h-[90vh] w-full max-w-lg overflow-y-auto border-t sm:border border-outline-variant/60 animate-in slide-in-from-bottom-4 sm:fade-in duration-200"
+        className="relative bg-surface sm:bg-surface-container rounded-t-2xl sm:rounded-lg shadow-xl sm:shadow-lg px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 max-h-[88vh] sm:max-h-[90vh] w-full max-w-lg overflow-y-auto focus:outline-none border-t sm:border border-outline-variant/60 animate-in slide-in-from-bottom-4 sm:fade-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drag handle indicator on mobile */}
