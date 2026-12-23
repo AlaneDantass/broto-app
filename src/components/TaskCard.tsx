@@ -58,6 +58,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
+  const increaseRef = React.useRef<HTMLButtonElement>(null);
 
   // A exclusão termina depois que o diálogo fecha: se o card sai com o foco, ele vai para o conteúdo.
   React.useLayoutEffect(() => {
@@ -482,6 +483,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               {task.pomodoros_estimados || 0}
             </span>
             <button
+              ref={increaseRef}
               type="button"
               aria-label={language === "en" ? "Increase pomodoros" : "Aumentar pomodoros"}
               onClick={() => {
@@ -508,7 +510,11 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
           </span>
           <button
             type="button"
-            onClick={() => setEstimateFailed(false)}
+            onClick={() => {
+              setEstimateFailed(false);
+              // O botão some junto com o aviso: o foco fica no mesmo cartão.
+              (increaseRef.current ?? menuTriggerRef.current)?.focus();
+            }}
             aria-label={language === "en" ? "Dismiss warning" : "Fechar aviso"}
             className="w-9 h-9 flex-shrink-0 inline-flex items-center justify-center rounded-lg hover:bg-black/10"
           >
