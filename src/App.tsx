@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { SensorialProvider } from "./contexts/SensorialContext";
 import { PomodoroProvider } from "./contexts/PomodoroProvider";
+import { usePomodoro } from "./hooks/usePomodoro";
 import { AuthPage } from "./routes/AuthPage";
 import { DashboardPage } from "./routes/DashboardPage";
 import {
@@ -70,25 +71,34 @@ const PageFallback: React.FC<{ fullScreen?: boolean }> = ({ fullScreen = false }
   </div>
 );
 
-const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex flex-col md:flex-row h-screen bg-surface md:gap-4 md:p-4">
-    <a
-      href="#main-content"
-      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-on-primary focus:font-semibold focus:shadow-lg"
-    >
-      Ir para o conteúdo principal
-    </a>
-    <SidebarNew />
-    <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto md:rounded-2xl bg-surface focus:outline-none">
-      <div className="px-5 pt-6 pb-28 md:p-8 w-full min-h-full">
-        <Suspense fallback={<PageFallback />}>{children}</Suspense>
-      </div>
-    </main>
-    <BottomTabBar />
-    <FloatingCaptureButton />
-    <NotificationBell />
-  </div>
-);
+const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isWidgetVisible } = usePomodoro();
+
+  return (
+    <div className="flex flex-col md:flex-row h-screen bg-surface md:gap-4 md:p-4">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-on-primary focus:font-semibold focus:shadow-lg"
+      >
+        Ir para o conteúdo principal
+      </a>
+      <SidebarNew />
+      <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto md:rounded-2xl bg-surface focus:outline-none">
+        {/* Espaço extra: o cronômetro minimizado não pode cobrir o fim da página. */}
+        <div
+          className={`px-5 pt-6 md:p-8 w-full min-h-full ${
+            isWidgetVisible ? "pb-[calc(17rem+env(safe-area-inset-bottom))] md:pb-52" : "pb-28"
+          }`}
+        >
+          <Suspense fallback={<PageFallback />}>{children}</Suspense>
+        </div>
+      </main>
+      <BottomTabBar />
+      <FloatingCaptureButton />
+      <NotificationBell />
+    </div>
+  );
+};
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading, termsAccepted } = useAuth();

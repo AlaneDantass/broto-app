@@ -223,8 +223,9 @@ export const PomodoroProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [user, config, commit]
   );
 
-  const controls = useMemo(() => ({ start }), [start]);
   const showUi = isOwner && termsAccepted && !PUBLIC_ROUTES.includes(pathname);
+  const isWidgetVisible = showUi && !!session?.isMinimized;
+  const controls = useMemo(() => ({ start, isWidgetVisible }), [start, isWidgetVisible]);
 
   return (
     <PomodoroContext.Provider value={controls}>
