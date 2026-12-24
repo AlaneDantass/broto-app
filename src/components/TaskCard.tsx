@@ -41,6 +41,10 @@ interface TaskCardPropsWithPomodoroUpdate extends TaskCardProps {
 // Altura mínima para o menu mostrar 2 opções; abaixo disso ele abre ao lado do botão.
 const MIN_MENU_HEIGHT = 112;
 
+// Largura mínima do cartão para os ícones de Foco, Editar e Deletar não espremerem o título.
+// É pela largura do cartão: no Início ele é estreito mesmo em tela larga.
+const WIDE_CARD_WIDTH = 460;
+
 export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   task,
   blocos: blocosProp,
@@ -62,6 +66,17 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const cardRef = React.useRef<HTMLDivElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const increaseRef = React.useRef<HTMLButtonElement>(null);
+  const [isWide, setIsWide] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const measure = () => setIsWide(card.offsetWidth >= WIDE_CARD_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
   // A exclusão termina depois que o diálogo fecha: se o card sai com o foco, ele vai para o conteúdo.
   React.useLayoutEffect(() => {
@@ -146,7 +161,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [showMoveMenu, blocos.length]);
+  }, [showMoveMenu, blocos.length, isWide]);
 
   // O número exibido vem da tarefa: se a gravação falhar, continua o valor salvo.
   const saveEstimate = async (value: number | null) => {
@@ -192,7 +207,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
       }`}
     >
       {/* Header */}
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-wrap items-start gap-3 md:gap-4">
         {/* Status toggle - Checkbox with >=44x44px touch target */}
         <button
           type="button"
@@ -223,7 +238,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
         </button>
 
         {/* Content */}
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[8rem]">
           <h3
             className={`text-body-md font-medium mb-1.5 md:mb-2 ${
               isCompleted
@@ -319,7 +334,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
         </div>
 
         {/* Actions - uniform grid alignment */}
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
           {task.status !== "concluida" && onStartPomodoro && (
             <button
               type="button"
@@ -335,7 +350,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
             </button>
           )}
 
-          {task.status !== "concluida" && onFocus && (
+          {isWide && task.status !== "concluida" && onFocus && (
             <button
               type="button"
               onClick={(e) => {
@@ -344,13 +359,13 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               }}
               title={t("common.focusMode")}
               aria-label={`${t("common.focusMode")}: ${task.titulo}`}
-              className="hidden md:inline-flex w-9 h-9 items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer"
+              className="inline-flex w-9 h-9 items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer"
             >
               <Zap size={17} aria-hidden="true" />
             </button>
           )}
 
-          {onEdit && (
+          {isWide && onEdit && (
             <button
               type="button"
               onClick={(e) => {
@@ -359,13 +374,13 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               }}
               title={t("common.edit")}
               aria-label={`${t("common.edit")}: ${task.titulo}`}
-              className="hidden md:inline-flex w-9 h-9 items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer"
+              className="inline-flex w-9 h-9 items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer"
             >
               <Edit2 size={17} aria-hidden="true" />
             </button>
           )}
 
-          {onDelete && (
+          {isWide && onDelete && (
             <button
               type="button"
               onClick={(e) => {
@@ -374,7 +389,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               }}
               title={t("common.delete")}
               aria-label={`${t("common.delete")}: ${task.titulo}`}
-              className="hidden md:inline-flex w-9 h-9 items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer"
+              className="inline-flex w-9 h-9 items-center justify-center text-on-surface-variant hover:text-error hover:bg-surface-container-high rounded-lg transition-colors cursor-pointer"
             >
               <Trash2 size={17} aria-hidden="true" />
             </button>
@@ -410,39 +425,41 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
                   className="fixed w-56 overflow-y-auto bg-surface rounded-xl shadow-lg border border-outline-variant z-50 py-1"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {/* Ações rápidas visíveis no mobile */}
-                  <div className="md:hidden border-b border-outline-variant/60 pb-1 mb-1">
-                    {task.status !== "concluida" && onFocus && (
-                      <button
-                        type="button"
-                        onClick={() => runMenuAction(onFocus)}
-                        className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
-                      >
-                        <Zap size={15} aria-hidden="true" />
-                        {t("common.focusMode")}
-                      </button>
-                    )}
-                    {onEdit && (
-                      <button
-                        type="button"
-                        onClick={() => runMenuAction(onEdit)}
-                        className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
-                      >
-                        <Edit2 size={15} aria-hidden="true" />
-                        {t("common.edit")}
-                      </button>
-                    )}
-                    {onDelete && (
-                      <button
-                        type="button"
-                        onClick={() => runMenuAction(onDelete)}
-                        className="w-full text-left px-4 py-2.5 text-body-sm text-error hover:bg-error-container/40 flex items-center gap-2.5"
-                      >
-                        <Trash2 size={15} aria-hidden="true" />
-                        {t("common.delete")}
-                      </button>
-                    )}
-                  </div>
+                  {/* Ações rápidas quando o cartão não tem os ícones */}
+                  {!isWide && (
+                    <div className="border-b border-outline-variant/60 pb-1 mb-1">
+                      {task.status !== "concluida" && onFocus && (
+                        <button
+                          type="button"
+                          onClick={() => runMenuAction(onFocus)}
+                          className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
+                        >
+                          <Zap size={15} aria-hidden="true" />
+                          {t("common.focusMode")}
+                        </button>
+                      )}
+                      {onEdit && (
+                        <button
+                          type="button"
+                          onClick={() => runMenuAction(onEdit)}
+                          className="w-full text-left px-4 py-2.5 text-body-sm text-on-surface hover:bg-surface-container-high flex items-center gap-2.5"
+                        >
+                          <Edit2 size={15} aria-hidden="true" />
+                          {t("common.edit")}
+                        </button>
+                      )}
+                      {onDelete && (
+                        <button
+                          type="button"
+                          onClick={() => runMenuAction(onDelete)}
+                          className="w-full text-left px-4 py-2.5 text-body-sm text-error hover:bg-error-container/40 flex items-center gap-2.5"
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          {t("common.delete")}
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   <div className="px-3 py-1.5 text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/60">
                     {language === "en" ? "Move to..." : "Mover para..."}
