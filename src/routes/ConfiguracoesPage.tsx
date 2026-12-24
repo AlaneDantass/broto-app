@@ -128,14 +128,14 @@ export const ConfiguracoesPage: React.FC = () => {
         {/* Hyperfocus Threshold */}
         <div>
           <label className="block text-label-md text-on-surface mb-3">
-            {t("settings.limiarHiperfoco")} <span className="font-bold text-primary">{getDisplayValue("limiar_hiperfoco_percentual", 100)}%</span>
+            {t("settings.limiarHiperfoco")} <span className="font-bold text-primary">{getDisplayValue("limiar_hiperfoco_percentual", 150)}%</span>
           </label>
           <input
             type="range"
             min="100"
             max="300"
             step="10"
-            value={getDisplayValue("limiar_hiperfoco_percentual", 100)}
+            value={getDisplayValue("limiar_hiperfoco_percentual", 150)}
             onChange={(e) =>
               handleSliderChange("limiar_hiperfoco_percentual", parseInt(e.target.value))
             }
