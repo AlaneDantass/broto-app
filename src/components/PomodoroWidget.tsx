@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Play, Pause, X, Maximize2 } from "lucide-react";
 import { useConfiguracoes } from "../hooks/useConfiguracoes";
@@ -30,39 +30,70 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
   const { config } = useConfiguracoes();
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isConfirmingStop, setIsConfirmingStop] = useState(false);
+  const widgetRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const positionRef = useRef(position);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  // Desloca o cronômetro sem deixar nenhuma borda sair da tela.
+  const moveBy = (dx: number, dy: number) => {
+    const widget = widgetRef.current;
+    if (!widget) return;
+    const rect = widget.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    const x = Math.max(-rect.left, Math.min(dx, clientWidth - rect.right));
+    // Da largura md em diante o sino fica fixo no topo, por cima: o cartão para abaixo dele.
+    const minTop = window.innerWidth >= 768 ? 80 : 0;
+    const y = Math.max(minTop - rect.top, Math.min(dy, clientHeight - rect.bottom));
+    if (!x && !y) return;
+    positionRef.current = { x: positionRef.current.x + x, y: positionRef.current.y + y };
+    // Aplicado na hora: o próximo movimento pode chegar antes de o React redesenhar.
+    widget.style.transform = `translate(${positionRef.current.x}px, ${positionRef.current.y}px)`;
+    setPosition(positionRef.current);
+  };
+
+  // Girar o aparelho ou o cartão crescer também não pode deixá-lo fora da tela.
+  React.useLayoutEffect(() => {
+    const widget = widgetRef.current;
+    if (!widget) return;
+    const keepInside = () => moveBy(0, 0);
+    const observer = new ResizeObserver(keepInside);
+    observer.observe(widget);
+    window.addEventListener("resize", keepInside);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", keepInside);
+    };
+  }, [isActive]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Toque em botão é clique, não arraste.
+    if (dragRef.current || e.button !== 0 || (e.target as Element).closest("button")) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId,
+      x: e.clientX - positionRef.current.x,
+      y: e.clientY - positionRef.current.y,
+    };
     setIsDragging(true);
-    setDragOffset({
-      x: e.clientX - position.x,
-      y: e.clientY - position.y,
-    });
   };
 
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDragging) return;
-    setPosition({
-      x: e.clientX - dragOffset.x,
-      y: e.clientY - dragOffset.y,
-    });
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (drag?.pointerId !== e.pointerId) return;
+    moveBy(
+      e.clientX - drag.x - positionRef.current.x,
+      e.clientY - drag.y - positionRef.current.y
+    );
   };
 
-  const handleMouseUp = () => {
+  // Vale para soltar, cancelamento pelo sistema e perda da captura.
+  const endDrag = (e: React.PointerEvent) => {
+    if (dragRef.current?.pointerId !== e.pointerId) return;
+    dragRef.current = null;
     setIsDragging(false);
   };
-
-  React.useEffect(() => {
-    if (isDragging) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove);
-        document.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
-  }, [isDragging, dragOffset]);
 
   if (!isActive) return null;
 
@@ -105,9 +136,14 @@ export const PomodoroWidget: React.FC<PomodoroWidgetProps> = ({
 
   return createPortal(
     <div
-      className={`fixed left-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:left-auto md:right-24 md:bottom-6 border-2 ${borderColor} rounded-2xl p-4 shadow-lg w-[calc(100vw-2.5rem)] max-w-80 z-40 overflow-hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+      className={`fixed left-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:left-auto md:right-24 md:bottom-6 border-2 ${borderColor} rounded-2xl p-4 shadow-lg w-[calc(100vw-2.5rem)] max-w-80 z-40 overflow-hidden touch-none select-none ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
       style={bgStyle}
-      onMouseDown={handleMouseDown}
+      ref={widgetRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
     >
       {/* Background Overlay for readability if using image */}
       {bgType === "imagem" && (
