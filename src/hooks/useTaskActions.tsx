@@ -18,13 +18,9 @@ export const useTaskActions = (tasks: Task[], updateTask: UpdateTask) => {
         const task = tasks.find((item) => item.id === taskId);
         if (task) pomodoro.start(task);
       },
-      onPomodoroUpdate: async (taskId: string, pomodoros: number | null) => {
-        try {
-          await updateTask(taskId, { pomodoros_estimados: pomodoros });
-        } catch (err) {
-          console.error("Erro ao atualizar pomodoros:", err);
-        }
-      },
+      // A falha sobe para o cartão, que avisa.
+      onPomodoroUpdate: (taskId: string, pomodoros: number | null) =>
+        updateTask(taskId, { pomodoros_estimados: pomodoros }),
     },
     focusMode: focusTask && (
       <TaskFocus task={focusTask} updateTask={updateTask} onClose={() => setFocusTask(null)} />

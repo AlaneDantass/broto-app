@@ -129,6 +129,7 @@ export const BottomTabBar: React.FC = () => {
   return (
     <>
       <nav
+        data-bottom-nav
         aria-label={language === "en" ? "Mobile primary" : "Principal móvel"}
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/60 pb-[env(safe-area-inset-bottom)]"
       >
