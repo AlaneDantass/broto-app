@@ -127,10 +127,13 @@ export const ConfiguracoesPage: React.FC = () => {
       >
         {/* Hyperfocus Threshold */}
         <div>
-          <label className="block text-label-md text-on-surface mb-3">
-            {t("settings.limiarHiperfoco")} <span className="font-bold text-primary">{getDisplayValue("limiar_hiperfoco_percentual", 150)}%</span>
+          <label htmlFor="limiar-hiperfoco" className="block text-label-md text-on-surface mb-3">
+            {t("settings.limiarHiperfoco")} <span aria-hidden="true" className="font-bold text-primary">{getDisplayValue("limiar_hiperfoco_percentual", 150)}%</span>
           </label>
           <input
+            id="limiar-hiperfoco"
+            aria-valuetext={`${getDisplayValue("limiar_hiperfoco_percentual", 150)}%`}
+            aria-describedby="limiar-hiperfoco-desc"
             type="range"
             min="100"
             max="300"
@@ -148,7 +151,7 @@ export const ConfiguracoesPage: React.FC = () => {
             }}
             className="w-full accent-primary cursor-pointer"
           />
-          <p className="text-body-sm text-on-surface-variant mt-2">
+          <p id="limiar-hiperfoco-desc" className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.limiarDesc")}
             <br />
             <span className="text-label-sm">{t("settings.limiarValues")}</span>
