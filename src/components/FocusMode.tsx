@@ -137,7 +137,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({
           {/* Hyperfocus warning */}
           {hyperFocusThreshold && (
             <div className="mb-6 p-4 bg-tertiary-container border border-tertiary rounded-lg">
-              <p className="text-body-sm text-on-tertiary">
+              <p className="text-body-sm text-on-tertiary-container">
                 {t("focus.hyperfocusWarning")}
               </p>
             </div>
