@@ -133,7 +133,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       )}
       
       {/* Header */}
-      <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-20">
+      <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-20 [@media(max-height:500px)]:top-3">
         <button
           onClick={onMinimize}
           className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-black/10 transition-colors ${textColor}`}
@@ -143,11 +143,11 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
         >
           <ChevronDown size={24} />
         </button>
-        <div className="flex-1 flex justify-center">
+        <div className="flex-1 flex justify-center [@media(max-height:500px)]:min-w-0">
           {taskTitle && !isBreakTime && (
-            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${isBreakTime ? "bg-emerald-200" : "bg-amber-200"} ${textColor} font-medium text-label-md`}>
-              <span className="w-2 h-2 rounded-full bg-current opacity-60"></span>
-              {taskTitle}
+            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${isBreakTime ? "bg-emerald-200" : "bg-amber-200"} ${textColor} font-medium text-label-md [@media(max-height:500px)]:max-w-full`}>
+              <span className="w-2 h-2 rounded-full bg-current opacity-60 [@media(max-height:500px)]:flex-shrink-0"></span>
+              <span className="[@media(max-height:500px)]:truncate" title={taskTitle}>{taskTitle}</span>
             </div>
           )}
           {isBreakTime && (
@@ -182,8 +182,8 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       {/* Main Timer Area */}
       <div className="flex-1 w-full md:pr-[288px] flex flex-col items-center justify-center z-10 relative">
         {/* Timer Ring */}
-        <div className="relative w-80 h-80">
-          <svg className="absolute inset-0" width="320" height="320" viewBox="0 0 320 320">
+        <div className="relative w-[min(20rem,calc(100vh-8rem))] h-[min(20rem,calc(100vh-8rem))]">
+          <svg className="absolute inset-0" width="100%" height="100%" viewBox="0 0 320 320">
             {/* Background circle */}
             <circle
               cx="160"
@@ -212,10 +212,10 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
 
           {/* Timer Text */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <p className={`font-sans tabular-nums text-7xl font-bold ${textColor} drop-shadow-sm`}>
+            <p className={`font-sans tabular-nums text-7xl font-bold ${textColor} drop-shadow-sm [@media(max-height:500px)]:text-5xl`}>
               {formatTime(timeRemaining)}
             </p>
-            <p className={`text-label-md ${textColor} font-medium mt-2 drop-shadow-sm`}>
+            <p className={`text-label-md ${textColor} font-medium mt-2 drop-shadow-sm [@media(max-height:500px)]:mt-0`}>
               {isBreakTime ? "Pausa" : "Pomodoro"}
             </p>
           </div>
@@ -223,7 +223,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       </div>
 
       {/* Controls */}
-      <div className="absolute bottom-8 left-0 right-0 md:right-[288px] flex items-center justify-center gap-4 flex-wrap z-10 px-4">
+      <div className="absolute bottom-8 left-0 right-0 md:right-[288px] flex items-center justify-center gap-4 flex-wrap z-10 px-4 [@media(max-height:500px)]:bottom-3">
         {isPaused ? (
           <button
             onClick={onResume}
@@ -254,7 +254,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
       </div>
 
       {/* Sidebar */}
-      <div className="hidden md:flex absolute right-8 top-24 bottom-24 w-64 bg-white/90 rounded-2xl p-6 flex-col gap-6 backdrop-blur-md shadow-xl z-10 border border-white/50">
+      <div className="hidden md:flex absolute right-8 top-24 bottom-24 w-64 bg-white/90 rounded-2xl p-6 flex-col gap-6 backdrop-blur-md shadow-xl z-10 border border-white/50 [@media(max-height:500px)]:top-[4.5rem] [@media(max-height:500px)]:bottom-3 [@media(max-height:500px)]:p-4 [@media(max-height:500px)]:gap-3">
         {/* Focus Time Today */}
         <div>
           <p className="text-label-sm text-on-surface-variant mb-2">Tempo de foco hoje</p>
@@ -317,7 +317,7 @@ export const PomodoroSessionScreen: React.FC<PomodoroSessionScreenProps> = ({
             aria-modal="true"
             tabIndex={-1}
             aria-labelledby="pomodoro-exit-title"
-            className="w-full sm:max-w-md bg-surface text-on-surface rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl border border-outline-variant/60 space-y-5 animate-in fade-in duration-200"
+            className="w-full sm:max-w-md bg-surface text-on-surface rounded-t-3xl sm:rounded-2xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 max-h-full overflow-y-auto shadow-2xl border border-outline-variant/60 space-y-5 animate-in fade-in duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sm:hidden flex justify-center -mt-2 mb-1">
