@@ -28,6 +28,7 @@ export const TaskFocus = ({
       <FocusMode
         task={task}
         onClose={onClose}
+        hyperfocusPercent={config?.limiar_hiperfoco_percentual}
         // Erros sobem para o FocusMode, que avisa e continua aberto.
         onSave={async (timeSpent) => {
           await updateTask(task.id, {

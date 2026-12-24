@@ -12,6 +12,8 @@ interface FocusModeProps {
   /** Salva o tempo e conclui a tarefa. Deve lançar erro se não salvar. */
   onSave: (timeSpent: number) => Promise<void>;
   onCaptureDesvio?: () => void;
+  /** % do tempo estimado a partir do qual avisa hiperfoco. Padrão: 150. */
+  hyperfocusPercent?: number;
 }
 
 export const FocusMode: React.FC<FocusModeProps> = ({
@@ -19,6 +21,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({
   onClose,
   onSave,
   onCaptureDesvio,
+  hyperfocusPercent,
 }) => {
   const { t, language } = useLanguage();
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -45,10 +48,9 @@ export const FocusMode: React.FC<FocusModeProps> = ({
     return () => clearInterval(interval);
   }, [isRunning]);
 
-  // Check for hyperfocus threshold (150% of estimated time)
   const hyperFocusThreshold =
     task.tempo_estimado_minutos &&
-    elapsedSeconds / 60 > task.tempo_estimado_minutos * 1.5;
+    elapsedSeconds * 100 > task.tempo_estimado_minutos * 60 * (hyperfocusPercent || 150);
 
   const handleSave = async () => {
     setIsSaving(true);
