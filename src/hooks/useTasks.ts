@@ -11,7 +11,7 @@ import {
   subscribeCacheKey,
   subscribeSharedRealtime,
 } from "../utils/hookCache";
-import { emitTaskDeleted, onTasksChanged } from "../utils/taskEvents";
+import { emitTaskCompleted, emitTaskDeleted, onTasksChanged } from "../utils/taskEvents";
 
 async function getOrCreateHiddenSemBlocoId(userId: string): Promise<string> {
   const { data: existing } = await supabase
@@ -235,6 +235,8 @@ export const useTasks = (blocoId?: string) => {
       }
     }
 
+    // Só depois de gravar: encerra o Pomodoro da tarefa concluída.
+    if (updates.status === "concluida") emitTaskCompleted(id);
     invalidateCachePrefix(`tasks:${user.id}:`);
     await fetchTasks(true);
   };

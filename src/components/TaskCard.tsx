@@ -12,6 +12,7 @@ import {
   Minus,
   Play,
   MoreVertical,
+  X,
 } from "lucide-react";
 import { ChecklistItems } from "./ChecklistItems";
 import { DescricaoTexto } from "./DescricaoTexto";
@@ -34,8 +35,11 @@ interface TaskCardProps {
 }
 
 interface TaskCardPropsWithPomodoroUpdate extends TaskCardProps {
-  onPomodoroUpdate?: (pomodoros_estimados: number | null) => void;
+  onPomodoroUpdate?: (pomodoros_estimados: number | null) => void | Promise<void>;
 }
+
+// Altura mínima para o menu mostrar 2 opções; abaixo disso ele abre ao lado do botão.
+const MIN_MENU_HEIGHT = 112;
 
 export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   task,
@@ -53,8 +57,11 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [showPomodoroEditor, setShowPomodoroEditor] = React.useState(false);
   const [showMoveMenu, setShowMoveMenu] = React.useState(false);
+  const [estimateFailed, setEstimateFailed] = React.useState(false);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
+  const increaseRef = React.useRef<HTMLButtonElement>(null);
 
   // A exclusão termina depois que o diálogo fecha: se o card sai com o foco, ele vai para o conteúdo.
   React.useLayoutEffect(() => {
@@ -75,6 +82,83 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
 
   const { blocos: hookBlocos } = useBlocos();
   const blocos = blocosProp ?? hookBlocos;
+
+  // O menu é fixo para não ser cortado por áreas com rolagem, e acompanha o gatilho a cada quadro.
+  React.useLayoutEffect(() => {
+    if (!showMoveMenu) return;
+    let frame = 0;
+    let last = "";
+    const place = () => {
+      frame = requestAnimationFrame(place);
+      const menu = menuRef.current;
+      const trigger = menuTriggerRef.current;
+      if (!menu || !trigger) return;
+      const anchor = trigger.getBoundingClientRect();
+      const key = `${anchor.top},${anchor.left},${window.innerWidth},${window.innerHeight}`;
+      if (key === last) return;
+      const main = document.getElementById("main-content")?.getBoundingClientRect();
+      const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
+      const top = Math.max(main?.top ?? 0, 0);
+      const bottom = Math.min(
+        main?.bottom ?? window.innerHeight,
+        nav?.height ? nav.top : window.innerHeight,
+        window.innerHeight
+      );
+      // Gatilho saiu da tela depois de aberto: fecha em vez de deixar o menu solto.
+      if (last && (anchor.bottom <= top || anchor.top >= bottom)) {
+        if (menu.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+        setShowMoveMenu(false);
+        return;
+      }
+      last = key;
+      const scrolled = menu.scrollTop;
+      menu.style.maxHeight = "";
+      const height = menu.offsetHeight;
+      // O menu nunca cobre o gatilho: um segundo toque no mesmo ponto só fecha.
+      let y = Math.max(anchor.bottom + 4, top + 8);
+      const below = bottom - y;
+      const aboveEnd = Math.min(anchor.top - 4, bottom - 8);
+      const above = aboveEnd - (top + 8);
+      let space = below - 8;
+      let beside = false;
+      if (height <= below) {
+        space = below;
+      } else if (height <= above) {
+        y = aboveEnd - height;
+        space = above;
+      } else if (Math.max(below - 8, above) >= MIN_MENU_HEIGHT) {
+        if (above > below - 8) {
+          space = above;
+          y = aboveEnd - Math.min(height, above);
+        }
+      } else {
+        beside = true;
+        space = bottom - top - 16;
+        y = Math.max(top + 8, Math.min(anchor.top, bottom - 8 - Math.min(height, space)));
+      }
+      menu.style.maxHeight = `${space}px`;
+      menu.style.top = `${y}px`;
+      const width = menu.offsetWidth;
+      let x = Math.max(8, anchor.right - width);
+      if (beside) x = anchor.left - 4 - width >= 8 ? anchor.left - 4 - width : anchor.right + 4;
+      menu.style.left = `${x}px`;
+      menu.scrollTop = scrolled;
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
+  }, [showMoveMenu, blocos.length]);
+
+  // O número exibido vem da tarefa: se a gravação falhar, continua o valor salvo.
+  const saveEstimate = async (value: number | null) => {
+    setEstimateFailed(false);
+    try {
+      await onPomodoroUpdate?.(value);
+      if (value === null) setShowPomodoroEditor(false);
+    } catch (err) {
+      console.error("Erro ao atualizar pomodoros:", err);
+      setEstimateFailed(true);
+    }
+  };
 
   const isCompleted = task.status === "concluida";
   const isLooseTask = !task.bloco_id || task.contexto === "sem_bloco";
@@ -104,7 +188,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
     <div
       ref={cardRef}
       className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
-        isCompleted ? "opacity-60" : ""
+        isCompleted ? (showMoveMenu ? "!transition-none" : "opacity-60") : ""
       }`}
     >
       {/* Header */}
@@ -315,14 +399,15 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
             {showMoveMenu && (
               <>
                 <div
-                  className="fixed inset-0 z-10"
+                  className="fixed inset-0 z-50"
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowMoveMenu(false);
                   }}
                 />
                 <div
-                  className="absolute right-0 top-full mt-1 w-56 bg-surface rounded-xl shadow-lg border border-outline-variant z-20 py-1"
+                  ref={menuRef}
+                  className="fixed w-56 overflow-y-auto bg-surface rounded-xl shadow-lg border border-outline-variant z-50 py-1"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Ações rápidas visíveis no mobile */}
@@ -412,9 +497,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               type="button"
               aria-label={language === "en" ? "Decrease pomodoros" : "Diminuir pomodoros"}
               onClick={() => {
-                const newValue = Math.max(0, (task.pomodoros_estimados || 0) - 1) || null;
-                onPomodoroUpdate?.(newValue);
-                if (newValue === null) setShowPomodoroEditor(false);
+                void saveEstimate(Math.max(0, (task.pomodoros_estimados || 0) - 1) || null);
               }}
               className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-container-high rounded border border-outline-variant transition-colors"
             >
@@ -424,17 +507,43 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
               {task.pomodoros_estimados || 0}
             </span>
             <button
+              ref={increaseRef}
               type="button"
               aria-label={language === "en" ? "Increase pomodoros" : "Aumentar pomodoros"}
               onClick={() => {
-                const newValue = (task.pomodoros_estimados || 0) + 1;
-                onPomodoroUpdate?.(newValue);
+                void saveEstimate((task.pomodoros_estimados || 0) + 1);
               }}
               className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-container-high rounded border border-outline-variant transition-colors"
             >
               <Plus size={16} className="text-on-surface" aria-hidden="true" />
             </button>
           </div>
+        </div>
+      )}
+
+      {estimateFailed && (
+        <div
+          role="alert"
+          className="mt-3 flex items-center gap-2 rounded-lg border border-error bg-error-container pl-3 pr-1 py-1 text-body-sm text-on-error-container"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="flex-1">
+            {language === "en"
+              ? "Couldn't save the estimate. Try again."
+              : "Não foi possível salvar a estimativa. Tente de novo."}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setEstimateFailed(false);
+              // O botão some junto com o aviso: o foco fica no mesmo cartão.
+              (increaseRef.current ?? menuTriggerRef.current)?.focus();
+            }}
+            aria-label={language === "en" ? "Dismiss warning" : "Fechar aviso"}
+            className="w-9 h-9 flex-shrink-0 inline-flex items-center justify-center rounded-lg hover:bg-black/10"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
