@@ -38,6 +38,9 @@ interface TaskCardPropsWithPomodoroUpdate extends TaskCardProps {
   onPomodoroUpdate?: (pomodoros_estimados: number | null) => void | Promise<void>;
 }
 
+// Altura mínima para o menu mostrar 2 opções; abaixo disso ele abre ao lado do botão.
+const MIN_MENU_HEIGHT = 112;
+
 export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
   task,
   blocos: blocosProp,
@@ -109,15 +112,36 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
       }
       last = key;
       const scrolled = menu.scrollTop;
-      menu.style.maxHeight = `${bottom - top - 16}px`;
+      menu.style.maxHeight = "";
       const height = menu.offsetHeight;
-      let y = anchor.bottom + 4;
-      if (y + height > bottom) {
-        const above = anchor.top - 4 - height;
-        y = above >= top + 8 ? above : Math.max(top + 8, bottom - 8 - height);
+      // O menu nunca cobre o gatilho: um segundo toque no mesmo ponto só fecha.
+      let y = Math.max(anchor.bottom + 4, top + 8);
+      const below = bottom - y;
+      const aboveEnd = Math.min(anchor.top - 4, bottom - 8);
+      const above = aboveEnd - (top + 8);
+      let space = below - 8;
+      let beside = false;
+      if (height <= below) {
+        space = below;
+      } else if (height <= above) {
+        y = aboveEnd - height;
+        space = above;
+      } else if (Math.max(below - 8, above) >= MIN_MENU_HEIGHT) {
+        if (above > below - 8) {
+          space = above;
+          y = aboveEnd - Math.min(height, above);
+        }
+      } else {
+        beside = true;
+        space = bottom - top - 16;
+        y = Math.max(top + 8, Math.min(anchor.top, bottom - 8 - Math.min(height, space)));
       }
+      menu.style.maxHeight = `${space}px`;
       menu.style.top = `${y}px`;
-      menu.style.left = `${Math.max(8, anchor.right - menu.offsetWidth)}px`;
+      const width = menu.offsetWidth;
+      let x = Math.max(8, anchor.right - width);
+      if (beside) x = anchor.left - 4 - width >= 8 ? anchor.left - 4 - width : anchor.right + 4;
+      menu.style.left = `${x}px`;
       menu.scrollTop = scrolled;
     };
     place();
@@ -164,7 +188,7 @@ export const TaskCard: React.FC<TaskCardPropsWithPomodoroUpdate> = ({
     <div
       ref={cardRef}
       className={`p-3.5 md:p-4 bg-surface-container border border-outline-variant/70 rounded-xl md:rounded-lg transition-all hover:bg-surface-container-high ${
-        isCompleted ? (showMoveMenu ? "max-xl:transition-none xl:opacity-60" : "opacity-60") : ""
+        isCompleted ? (showMoveMenu ? "!transition-none" : "opacity-60") : ""
       }`}
     >
       {/* Header */}
