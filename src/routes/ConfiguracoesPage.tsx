@@ -141,6 +141,11 @@ export const ConfiguracoesPage: React.FC = () => {
             }
             onMouseUp={(e) => handleSliderEnd("limiar_hiperfoco_percentual", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("limiar_hiperfoco_percentual", parseInt((e.target as HTMLInputElement).value))}
+            onKeyUp={(e) => {
+              // Só teclas que mudam o valor: Tab ou Shift não gravam.
+              if (/^(Arrow|Home|End|Page)/.test(e.key))
+                handleSliderEnd("limiar_hiperfoco_percentual", parseInt(e.currentTarget.value));
+            }}
             className="w-full accent-primary cursor-pointer"
           />
           <p className="text-body-sm text-on-surface-variant mt-2">
