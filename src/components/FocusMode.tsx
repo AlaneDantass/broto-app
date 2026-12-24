@@ -114,7 +114,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="w-full min-h-[44px] px-4 py-3 bg-primary text-on-primary rounded-lg font-medium hover:opacity-90 transition-opacity"
+              className="w-full min-h-[44px] px-4 py-3 bg-primary text-on-primary rounded-lg font-medium hover:bg-primary-container hover:text-on-primary-container transition-colors"
             >
               {t("common.close")}
             </button>
@@ -162,14 +162,14 @@ export const FocusMode: React.FC<FocusModeProps> = ({
             <div className="flex gap-3">
               <button
                 onClick={() => setIsRunning(!isRunning)}
-                className="flex-1 px-4 py-3 bg-secondary text-on-secondary rounded-lg font-medium hover:opacity-90 transition-opacity"
+                className="flex-1 px-4 py-3 bg-secondary text-on-secondary rounded-lg font-medium hover:bg-secondary-container hover:text-on-secondary-container transition-colors"
               >
                 {isRunning ? t("focus.pause") : t("focus.resume")}
               </button>
               <button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="flex-1 px-4 py-3 bg-primary text-on-primary rounded-lg font-medium enabled:hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 bg-primary text-on-primary rounded-lg font-medium enabled:hover:bg-primary-container enabled:hover:text-on-primary-container transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isSaving ? (
                   t("task.saving")
