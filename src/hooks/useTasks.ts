@@ -179,7 +179,7 @@ export const useTasks = (blocoId?: string) => {
         const { error: retryErr } = await supabase.from("tasks").insert({
           ...payload,
           bloco_id: fallbackId,
-          contexto: "sem_bloco",
+          contexto: payload.contexto === "feito_hoje" ? "feito_hoje" : "sem_bloco",
         });
         if (retryErr) throw retryErr;
       } else {
@@ -225,7 +225,7 @@ export const useTasks = (blocoId?: string) => {
           .update({
             ...nextUpdates,
             bloco_id: fallbackId,
-            contexto: "sem_bloco",
+            contexto: nextUpdates.contexto === "feito_hoje" ? "feito_hoje" : "sem_bloco",
           })
           .eq("id", id)
           .eq("usuario_id", user.id);
