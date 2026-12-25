@@ -46,13 +46,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setSession(session);
-        // Mantém a mesma referência de `user` quando o id não muda (ex: refresh
+        // Mantém a mesma referência de `user` quando id e e-mail não mudam (ex: refresh
         // automático de token ao voltar para a aba). Isso evita que os hooks de
         // dados, que dependem de `user` no array de dependências, refaçam o
         // fetch e derrubem modais abertos com dados ainda não salvos.
         setUser((prevUser) => {
           const nextUser = session?.user || null;
-          if (prevUser?.id === nextUser?.id) return prevUser;
+          if (prevUser?.id === nextUser?.id && prevUser?.email === nextUser?.email) {
+            return prevUser;
+          }
           return nextUser;
         });
       }

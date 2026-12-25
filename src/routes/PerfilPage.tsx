@@ -1,22 +1,262 @@
-import React, { useState, useEffect, useRef } from "react";
-import { usePerfil } from "../hooks/usePerfil";
+import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AlertTriangle, CheckCircle2, LogOut, User as UserIcon } from "lucide-react";
+import { ALLOWED_AVATAR_MIME_EXT, MAX_AVATAR_BYTES, usePerfil } from "../hooks/usePerfil";
 import { useAuth } from "../contexts/AuthContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { supabase } from "../lib/supabase";
 import { Card, SkeletonLoader, LogoutConfirmModal, PasswordCreator, isPasswordValid } from "../components";
-import { Upload, X, CheckCircle2, User as UserIcon, LogOut } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useLanguage } from "../contexts/LanguageContext";
+
 const NEURODIVERGENCIAS_PADRAO = [
   "TDAH",
   "TEA/Autismo",
   "Dislexia",
   "Discalculia",
-  "Dispraxia"
+  "Dispraxia",
 ];
+
+type BlockId = "identity" | "email" | "password" | "about";
+type Trigger = "name" | "photo" | "email" | "password" | "about";
+type Feedback = { type: "success" | "error"; text: string };
+
+interface AboutDraft {
+  isNeuro: boolean;
+  standard: string[];
+  other: string;
+}
+
+const splitOther = (text: string) => text.split(",").map((s) => s.trim()).filter(Boolean);
+
+const neuroList = ({ isNeuro, standard, other }: AboutDraft) =>
+  isNeuro ? Array.from(new Set([...standard, ...splitOther(other)])) : [];
+
+const errorText = (err: unknown) =>
+  err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : String(err);
+
+const BUTTON = "btn-outline min-h-[44px] aria-disabled:opacity-50";
+// Em "poucas cores" o primário dá só 3,1 de contraste com o texto branco; só nesta tela, escurece o fundo.
+const PRIMARY =
+  "btn-primary min-h-[44px] min-w-[120px] hover:opacity-90 aria-disabled:opacity-50 [[data-poucas-cores=true]_&]:bg-on-primary-container [[data-poucas-cores=true]_&]:text-on-primary";
+const FIELD = "input w-full min-h-[44px]";
+const LABEL = "block text-label-md text-on-surface font-medium mb-2";
+
+/** Região sempre montada, para o leitor de tela anunciar a mensagem. */
+const BlockFeedback: React.FC<{ feedback?: Feedback }> = ({ feedback }) => (
+  <>
+    {(["success", "error"] as const).map((type) => {
+      const Icon = type === "success" ? CheckCircle2 : AlertTriangle;
+      return (
+        <div key={type} role={type === "success" ? "status" : "alert"}>
+          {feedback?.type === type && (
+            <p
+              className={`mt-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-body-sm text-on-surface ${
+                type === "success" ? "border-primary" : "border-error"
+              }`}
+            >
+              <Icon
+                size={18}
+                aria-hidden="true"
+                className={`mt-0.5 shrink-0 ${type === "success" ? "text-primary" : "text-error"}`}
+              />
+              <span className="min-w-0 break-words">{feedback.text}</span>
+            </p>
+          )}
+        </div>
+      );
+    })}
+  </>
+);
 
 export const PerfilPage: React.FC = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { perfil, loading, error: loadError, updatePerfil, updateAvatar, refetch } = usePerfil();
+  const { t } = useLanguage();
+
+  // Cada bloco só tem rascunho enquanto está aberto: null = fechado.
+  const [nameDraft, setNameDraft] = useState<{ first: string; last: string } | null>(null);
+  const [emailDraft, setEmailDraft] = useState<string | null>(null);
+  const [passwordDraft, setPasswordDraft] = useState<string | null>(null);
+  const [aboutDraft, setAboutDraft] = useState<AboutDraft | null>(null);
+
+  const [busy, setBusy] = useState<Partial<Record<BlockId, boolean>>>({});
+  const [feedback, setFeedback] = useState<Partial<Record<BlockId, Feedback>>>({});
+  const [focusTarget, setFocusTarget] = useState<Trigger | null>(null);
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLDivElement>(null);
+  const triggers = useRef<Partial<Record<Trigger, HTMLButtonElement | null>>>({});
+  const triggerRef = (id: Trigger) => (el: HTMLButtonElement | null) => {
+    triggers.current[id] = el;
+  };
+
+  // Ao fechar um bloco, o foco volta ao botão que o abriu.
+  useEffect(() => {
+    if (!focusTarget) return;
+    triggers.current[focusTarget]?.focus();
+    setFocusTarget(null);
+  }, [focusTarget]);
+
+  const isPasswordOpen = passwordDraft !== null;
+  useEffect(() => {
+    if (isPasswordOpen) passwordRef.current?.querySelector("input")?.focus();
+  }, [isPasswordOpen]);
+
+  const report = (block: BlockId, value?: Feedback) =>
+    setFeedback((prev) => ({ ...prev, [block]: value }));
+
+  /** Grava um bloco. Em caso de falha, ele continua aberto com o texto digitado. */
+  const run = async (block: BlockId, errorKey: string, action: () => Promise<string>, done?: () => void) => {
+    if (busy[block]) return;
+    setBusy((prev) => ({ ...prev, [block]: true }));
+    report(block);
+    try {
+      const message = await action();
+      done?.();
+      report(block, { type: "success", text: message });
+    } catch (err) {
+      console.error(`Erro ao salvar o bloco ${block}:`, err);
+      report(block, { type: "error", text: t(errorKey) + errorText(err) });
+    } finally {
+      setBusy((prev) => ({ ...prev, [block]: false }));
+    }
+  };
+
+  const close = (trigger: Trigger, reset: () => void) => {
+    reset();
+    setFocusTarget(trigger);
+  };
+
+  const cancel = (block: BlockId, trigger: Trigger, reset: () => void) => {
+    if (busy[block]) return;
+    report(block);
+    close(trigger, reset);
+  };
+
+  const savedName = { first: perfil?.primeiro_nome || "", last: perfil?.sobrenome || "" };
+  const savedList = perfil?.neurodivergencias || [];
+  const savedAbout: AboutDraft = {
+    isNeuro: Boolean(perfil?.neurodivergente),
+    standard: savedList.filter((n) => NEURODIVERGENCIAS_PADRAO.includes(n)),
+    other: savedList.filter((n) => !NEURODIVERGENCIAS_PADRAO.includes(n)).join(", "),
+  };
+  const aboutKey = (about: AboutDraft) => JSON.stringify([about.isNeuro, neuroList(about).sort()]);
+
+  const hasUnsavedChanges =
+    (nameDraft !== null && (nameDraft.first !== savedName.first || nameDraft.last !== savedName.last)) ||
+    (emailDraft !== null && emailDraft !== "") ||
+    Boolean(passwordDraft) ||
+    (aboutDraft !== null && aboutKey(aboutDraft) !== aboutKey(savedAbout));
+
+  const fullName = [savedName.first, savedName.last].map((s) => s.trim()).filter(Boolean).join(" ");
+  const maxMb = String(MAX_AVATAR_BYTES / 1024 / 1024);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // permite escolher o mesmo arquivo de novo
+    if (!file) return;
+
+    if (!ALLOWED_AVATAR_MIME_EXT[file.type]) {
+      report("identity", { type: "error", text: t("profile.errorAvatarType") });
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      report("identity", { type: "error", text: t("profile.errorAvatarSize").replace("{mb}", maxMb) });
+      return;
+    }
+    void run("identity", "profile.errorAvatarUpload", async () => {
+      await updateAvatar(file);
+      return t("profile.successAvatar");
+    });
+  };
+
+  const handleRemovePhoto = () =>
+    run(
+      "identity",
+      "profile.errorAvatarRemove",
+      async () => {
+        await updatePerfil({ avatar_url: null });
+        return t("profile.successAvatarRemoved");
+      },
+      () => setFocusTarget("photo")
+    );
+
+  const saveName = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nameDraft) return;
+    void run(
+      "identity",
+      "profile.errorSave",
+      async () => {
+        await updatePerfil({ primeiro_nome: nameDraft.first.trim(), sobrenome: nameDraft.last.trim() });
+        return t("profile.successName");
+      },
+      () => close("name", () => setNameDraft(null))
+    );
+  };
+
+  const saveEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (emailDraft === null) return;
+    const email = emailDraft.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      report("email", { type: "error", text: t("profile.errorEmailInvalid") });
+      return;
+    }
+    if (email.toLowerCase() === user?.email?.toLowerCase()) {
+      report("email", { type: "error", text: t("profile.errorEmailSame") });
+      return;
+    }
+    void run(
+      "email",
+      "profile.errorSave",
+      async () => {
+        const { data, error } = await supabase.auth.updateUser({ email });
+        if (error) throw error;
+        // Com confirmação pendente, `email` continua o antigo e o novo vem em `new_email`.
+        const changed = data.user.email?.toLowerCase() === email.toLowerCase();
+        return t(changed ? "profile.successEmail" : "profile.emailPending");
+      },
+      () => close("email", () => setEmailDraft(null))
+    );
+  };
+
+  const savePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordDraft === null) return;
+    if (!isPasswordValid(passwordDraft)) {
+      report("password", { type: "error", text: t("profile.errorPassword") });
+      return;
+    }
+    void run(
+      "password",
+      "profile.errorSave",
+      async () => {
+        const { error } = await supabase.auth.updateUser({ password: passwordDraft });
+        if (error) throw error;
+        return t("profile.successPassword");
+      },
+      () => close("password", () => setPasswordDraft(null))
+    );
+  };
+
+  const saveAbout = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aboutDraft) return;
+    void run(
+      "about",
+      "profile.errorSave",
+      async () => {
+        await updatePerfil({
+          neurodivergente: aboutDraft.isNeuro,
+          neurodivergencias: neuroList(aboutDraft),
+        });
+        return t("profile.successAbout");
+      },
+      () => close("about", () => setAboutDraft(null))
+    );
+  };
 
   const handleLogout = async () => {
     try {
@@ -26,131 +266,17 @@ export const PerfilPage: React.FC = () => {
       console.error("Erro ao sair:", err);
     }
   };
-  const { perfil, loading, updatePerfil, updateAvatar } = usePerfil();
-  const { t } = useLanguage();
-  
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isNeurodivergent, setIsNeurodivergent] = useState(false);
-  const [selectedNeuro, setSelectedNeuro] = useState<string[]>([]);
-  const [otherNeuro, setOtherNeuro] = useState("");
-  
-  const [isSaving, setIsSaving] = useState(false);
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (user) {
-      setEmail(user.email || "");
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (perfil) {
-      setFirstName(perfil.primeiro_nome || "");
-      setLastName(perfil.sobrenome || "");
-      setIsNeurodivergent(perfil.neurodivergente || false);
-      setSelectedNeuro(perfil.neurodivergencias || []);
-      
-      // Encontrar "outros" itens que não estão na lista padrão
-      const outras = (perfil.neurodivergencias || []).filter(
-        n => !NEURODIVERGENCIAS_PADRAO.includes(n)
-      );
-      if (outras.length > 0) {
-        setOtherNeuro(outras.join(", "));
-      }
-    }
-  }, [perfil]);
-
-  const handleNeuroToggle = (neuro: string) => {
-    setSelectedNeuro(prev => 
-      prev.includes(neuro) 
-        ? prev.filter(n => n !== neuro)
-        : [...prev, neuro]
-    );
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Verificar tamanho (limite de 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMessage(t("profile.errorAvatarSize"));
-      return;
-    }
-
-    try {
-      setErrorMessage("");
-      await updateAvatar(file);
-      setSuccessMessage(t("profile.successAvatar"));
-      setTimeout(() => setSuccessMessage(""), 3000);
-    } catch (err: any) {
-      setErrorMessage(t("profile.errorAvatarUpload") + (err.message || ""));
-    }
-  };
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    setErrorMessage("");
-    setSuccessMessage("");
-    
-    try {
-      // 1. Atualizar Perfil
-      let neuroToSave = [...selectedNeuro];
-      
-      // Processar campo "outro"
-      if (isNeurodivergent && otherNeuro.trim()) {
-        const outrosArray = otherNeuro.split(',').map(s => s.trim()).filter(Boolean);
-        // Adicionar apenas os que já não estão na lista
-        outrosArray.forEach(o => {
-          if (!neuroToSave.includes(o)) {
-            neuroToSave.push(o);
-          }
-        });
-      }
-
-      await updatePerfil({
-        primeiro_nome: firstName,
-        sobrenome: lastName,
-        neurodivergente: isNeurodivergent,
-        neurodivergencias: isNeurodivergent ? neuroToSave : [],
-      });
-
-      // 2. Atualizar Auth (Email e Senha se foram alterados)
-      if (password && !isPasswordValid(password)) {
-        setErrorMessage(
-          t("auth.passwordRequirements") !== "auth.passwordRequirements"
-            ? t("auth.passwordRequirements")
-            : "A nova senha precisa atender a todos os requisitos de segurança."
-        );
-        setIsSaving(false);
-        return;
-      }
-
-      if (email !== user?.email || password) {
-        const updates: any = {};
-        if (email !== user?.email) updates.email = email;
-        if (password) updates.password = password;
-
-        const { error: authError } = await supabase.auth.updateUser(updates);
-        if (authError) throw authError;
-      }
-
-      setSuccessMessage(t("profile.successSave"));
-      setPassword(""); // Limpar campo de senha após salvar
-      setTimeout(() => setSuccessMessage(""), 3000);
-    } catch (err: any) {
-      setErrorMessage(t("profile.errorSave") + (err.message || "Erro desconhecido"));
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const formActions = (block: BlockId, onCancel: () => void) => (
+    <div className="flex flex-wrap justify-end gap-3">
+      <button type="button" onClick={onCancel} aria-disabled={busy[block]} className={BUTTON}>
+        {t("profile.cancel")}
+      </button>
+      <button type="submit" aria-disabled={busy[block]} className={PRIMARY}>
+        {busy[block] ? t("profile.saving") : t("profile.save")}
+      </button>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -161,233 +287,306 @@ export const PerfilPage: React.FC = () => {
     );
   }
 
+  // Sem o perfil carregado, editar gravaria campos vazios por cima dos salvos.
+  const profileUnavailable = !perfil && Boolean(loadError);
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <div className="max-w-2xl mx-auto space-y-4 pb-12">
       <h1 className="text-headline-lg text-on-surface font-sans font-bold border-b border-outline-variant pb-4 md:pr-14">
         {t("profile.title")}
       </h1>
 
-      {successMessage && (
-        <div className="bg-primary/10 border border-primary text-primary px-4 py-3 rounded-lg flex items-center gap-2">
-          <CheckCircle2 size={20} />
-          {successMessage}
+      {profileUnavailable && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-error px-4 py-3">
+          <p className="text-body-sm text-on-surface">{t("profile.errorLoad")}</p>
+          <button type="button" onClick={() => void refetch()} className={BUTTON}>
+            {t("profile.retry")}
+          </button>
         </div>
       )}
 
-      {errorMessage && (
-        <div className="bg-error/10 border border-error text-error px-4 py-3 rounded-lg flex items-center gap-2">
-          <X size={20} />
-          {errorMessage}
-        </div>
-      )}
-
-      <Card className="space-y-8">
-        {/* Profile Picture */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-          <div className="w-24 h-24 rounded-full bg-surface-variant overflow-hidden border-2 border-outline-variant flex items-center justify-center shrink-0">
-            {perfil?.avatar_url ? (
-              <img src={perfil.avatar_url} alt="Profile" className="w-full h-full object-cover" />
-            ) : (
-              <UserIcon size={40} className="text-on-surface-variant" />
-            )}
+      <Card>
+        <section aria-labelledby="profile-identity">
+          <h2 id="profile-identity" className="sr-only">{t("profile.identity")}</h2>
+          <div className="flex items-center gap-4">
+            <div className="w-20 h-20 rounded-full bg-surface-variant overflow-hidden border-2 border-outline-variant flex items-center justify-center shrink-0 text-headline-md font-bold text-on-surface">
+              {perfil?.avatar_url ? (
+                <img src={perfil.avatar_url} alt={t("profile.photoAlt")} className="w-full h-full object-cover" />
+              ) : fullName ? (
+                <span aria-hidden="true">{Array.from(fullName)[0].toUpperCase()}</span>
+              ) : (
+                <UserIcon size={36} aria-hidden="true" className="text-on-surface-variant" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-title-md font-bold text-on-surface break-words">{fullName || t("profile.noName")}</p>
+              <p className="text-body-sm text-on-surface-variant break-all">{user?.email}</p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-title-md font-medium text-on-surface mb-2">{t("profile.picture")}</h3>
-            <div className="flex items-center gap-3">
+
+          {!profileUnavailable && (
+            <>
               <input
                 type="file"
                 ref={fileInputRef}
                 className="hidden"
-                accept="image/png, image/jpeg, image/gif"
+                accept={Object.keys(ALLOWED_AVATAR_MIME_EXT).join(",")}
                 onChange={handleFileChange}
               />
-              <button 
-                onClick={() => fileInputRef.current?.click()}
-                className="btn-primary flex items-center gap-2 py-2 px-4"
-              >
-                <Upload size={18} />
-                {t("profile.uploadImage")}
-              </button>
-              {perfil?.avatar_url && (
-                <button 
-                  onClick={async () => {
-                    await updatePerfil({ avatar_url: null });
-                  }}
-                  className="btn-outline py-2 px-4 text-error border-error/50 hover:bg-error/10"
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  ref={triggerRef("photo")}
+                  onClick={() => !busy.identity && fileInputRef.current?.click()}
+                  aria-disabled={busy.identity}
+                  aria-describedby="profile-photo-help"
+                  className={BUTTON}
                 >
-                  {t("profile.removeImage")}
+                  {t("profile.changePhoto")}
+                </button>
+                {perfil?.avatar_url && (
+                  <button type="button" onClick={() => void handleRemovePhoto()} aria-disabled={busy.identity} className={BUTTON}>
+                    {t("profile.removePhoto")}
+                  </button>
+                )}
+                {!nameDraft && (
+                  <button
+                    type="button"
+                    ref={triggerRef("name")}
+                    onClick={() => {
+                      report("identity");
+                      setNameDraft(savedName);
+                    }}
+                    className={`${BUTTON} sm:ml-auto`}
+                  >
+                    {t("profile.editName")}
+                  </button>
+                )}
+              </div>
+              <p id="profile-photo-help" className="mt-2 text-label-sm text-on-surface-variant">
+                {t("profile.imageSupportInfo").replace("{mb}", maxMb)}
+              </p>
+            </>
+          )}
+
+          {nameDraft && (
+            <form onSubmit={saveName} noValidate className="mt-4 space-y-4 border-t border-outline-variant pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="profile-first-name" className={LABEL}>{t("profile.firstName")}</label>
+                  <input
+                    id="profile-first-name"
+                    autoFocus
+                    autoComplete="given-name"
+                    value={nameDraft.first}
+                    readOnly={busy.identity}
+                    onChange={(e) => setNameDraft({ ...nameDraft, first: e.target.value })}
+                    className={FIELD}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="profile-last-name" className={LABEL}>{t("profile.lastName")}</label>
+                  <input
+                    id="profile-last-name"
+                    autoComplete="family-name"
+                    value={nameDraft.last}
+                    readOnly={busy.identity}
+                    onChange={(e) => setNameDraft({ ...nameDraft, last: e.target.value })}
+                    className={FIELD}
+                  />
+                </div>
+              </div>
+              {formActions("identity", () => cancel("identity", "name", () => setNameDraft(null)))}
+            </form>
+          )}
+
+          <BlockFeedback feedback={feedback.identity} />
+        </section>
+      </Card>
+
+      <Card>
+        <section aria-labelledby="profile-access">
+          <h2 id="profile-access" className="text-title-md font-bold text-on-surface mb-2">{t("profile.access")}</h2>
+
+          <div className="py-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-label-md font-bold text-on-surface">{t("profile.email")}</h3>
+                <p className="text-body-sm text-on-surface-variant break-all">{user?.email}</p>
+              </div>
+              {emailDraft === null && (
+                <button
+                  type="button"
+                  ref={triggerRef("email")}
+                  onClick={() => {
+                    report("email");
+                    setEmailDraft("");
+                  }}
+                  aria-label={t("profile.changeEmail")}
+                  className={`${BUTTON} shrink-0`}
+                >
+                  {t("profile.change")}
                 </button>
               )}
             </div>
-            <p className="text-body-sm text-on-surface-variant mt-2">
-              {t("profile.imageSupportInfo")}
-            </p>
+            {emailDraft !== null && (
+              <form onSubmit={saveEmail} noValidate className="mt-3 space-y-4">
+                <div>
+                  <label htmlFor="profile-new-email" className={LABEL}>{t("profile.newEmail")}</label>
+                  <input
+                    id="profile-new-email"
+                    type="email"
+                    autoFocus
+                    autoComplete="email"
+                    value={emailDraft}
+                    readOnly={busy.email}
+                    onChange={(e) => setEmailDraft(e.target.value)}
+                    className={FIELD}
+                  />
+                </div>
+                {formActions("email", () => cancel("email", "email", () => setEmailDraft(null)))}
+              </form>
+            )}
+            <BlockFeedback feedback={feedback.email} />
           </div>
-        </div>
 
-        {/* Names */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-label-md text-on-surface font-medium mb-2">{t("profile.firstName")}</label>
-            <input 
-              type="text" 
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              placeholder="Dianne"
-              className="input w-full"
-            />
-          </div>
-          <div>
-            <label className="block text-label-md text-on-surface font-medium mb-2">{t("profile.lastName")}</label>
-            <input 
-              type="text" 
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              placeholder="Russell"
-              className="input w-full"
-            />
-          </div>
-        </div>
-
-        {/* Email */}
-        <div>
-          <label className="block text-label-md text-on-surface font-medium mb-2">{t("profile.email")}</label>
-          <div className="flex flex-col sm:flex-row items-start gap-4">
-            <input 
-              type="email" 
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input w-full md:w-2/3"
-            />
-            <button className="btn-outline shrink-0">{t("profile.editEmail")}</button>
-          </div>
-          <p className="text-body-sm text-on-surface-variant mt-2">
-            {t("profile.emailInfo")}
-          </p>
-        </div>
-
-        <hr className="border-outline-variant my-8" />
-
-        {/* Password */}
-        <div>
-          <div className="flex flex-col lg:flex-row items-start justify-between gap-6">
-            <div className="lg:max-w-sm">
-              <h3 className="text-title-md font-medium text-on-surface mb-1">{t("profile.password")}</h3>
-              <p className="text-body-sm text-on-surface-variant">
-                {t("profile.passwordInfo")}
-              </p>
+          <div className="border-t border-outline-variant pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-label-md font-bold text-on-surface">{t("profile.password")}</h3>
+              {passwordDraft === null && (
+                <button
+                  type="button"
+                  ref={triggerRef("password")}
+                  onClick={() => {
+                    report("password");
+                    setPasswordDraft("");
+                  }}
+                  aria-label={t("profile.changePassword")}
+                  className={`${BUTTON} shrink-0`}
+                >
+                  {t("profile.change")}
+                </button>
+              )}
             </div>
-            <div className="w-full lg:max-w-sm flex flex-col gap-2 shrink-0">
-              <PasswordCreator
-                value={password}
-                onChange={setPassword}
-                label={t("profile.newPassword")}
-              />
-            </div>
+            {passwordDraft !== null && (
+              <form onSubmit={savePassword} noValidate className="mt-3 space-y-4">
+                {/* O botão de mostrar senha ganha 44px só nesta tela. */}
+                <div ref={passwordRef} className="[&_button[aria-pressed]]:w-11 [&_button[aria-pressed]]:h-11">
+                  <PasswordCreator
+                    value={passwordDraft}
+                    onChange={(value) => !busy.password && setPasswordDraft(value)}
+                    label={t("profile.newPassword")}
+                  />
+                </div>
+                {formActions("password", () => cancel("password", "password", () => setPasswordDraft(null)))}
+              </form>
+            )}
+            <BlockFeedback feedback={feedback.password} />
           </div>
-        </div>
-
-        <hr className="border-outline-variant my-8" />
-
-        {/* Neurodivergence */}
-        <div>
-          <h3 className="text-title-md font-medium text-on-surface mb-4">{t("profile.neuroTitle")}</h3>
-          
-          <label className="flex items-center gap-3 cursor-pointer mb-4">
-            <input 
-              type="checkbox"
-              checked={isNeurodivergent}
-              onChange={(e) => setIsNeurodivergent(e.target.checked)}
-              className="w-5 h-5 rounded border-outline focus:ring-primary text-primary"
-            />
-            <span className="text-body-md text-on-surface">{t("profile.isNeuro")}</span>
-          </label>
-
-          {isNeurodivergent && (
-            <div className="bg-surface-variant/30 p-4 rounded-xl space-y-4 border border-outline-variant ml-8">
-              <p className="text-body-sm text-on-surface-variant">
-                {t("profile.neuroSelectAll")}
-              </p>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {NEURODIVERGENCIAS_PADRAO.map(neuro => (
-                  <label key={neuro} className="flex items-center gap-2 cursor-pointer">
-                    <input 
-                      type="checkbox"
-                      checked={selectedNeuro.includes(neuro)}
-                      onChange={() => handleNeuroToggle(neuro)}
-                      className="w-4 h-4 rounded border-outline focus:ring-primary text-primary"
-                    />
-                    <span className="text-body-sm text-on-surface">{neuro}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="mt-4 pt-4 border-t border-outline-variant">
-                <label className="block text-label-sm text-on-surface mb-2">{t("profile.otherNeuro")}</label>
-                <input 
-                  type="text" 
-                  value={otherNeuro}
-                  onChange={(e) => setOtherNeuro(e.target.value)}
-                  placeholder="Ex: TCI, Disgrafia"
-                  className="input w-full text-sm py-2"
-                />
-              </div>
-            </div>
-          )}
-        </div>
-
+        </section>
       </Card>
-      
-      {/* Footer Actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 py-4 border-t border-outline-variant/40 mt-4">
+
+      <Card>
+        <section aria-labelledby="profile-about">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="profile-about" className="text-title-md font-bold text-on-surface">{t("profile.aboutTitle")}</h2>
+            {!aboutDraft && !profileUnavailable && (
+              <button
+                type="button"
+                ref={triggerRef("about")}
+                onClick={() => {
+                  report("about");
+                  setAboutDraft(savedAbout);
+                }}
+                aria-label={t("profile.editAbout")}
+                className={`${BUTTON} shrink-0`}
+              >
+                {t("profile.edit")}
+              </button>
+            )}
+          </div>
+
+          {!aboutDraft && !profileUnavailable && (
+            <p className="mt-2 text-body-md text-on-surface break-words">
+              {savedAbout.isNeuro ? savedList.join(", ") || t("profile.isNeuro") : t("profile.aboutEmpty")}
+            </p>
+          )}
+          <p className="mt-1 text-body-sm text-on-surface-variant">{t("profile.aiNotice")}</p>
+
+          {aboutDraft && (
+            <form onSubmit={saveAbout} noValidate className="mt-3 space-y-4">
+              <label className="flex min-h-[44px] items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  autoFocus
+                  checked={aboutDraft.isNeuro}
+                  onChange={(e) => !busy.about && setAboutDraft({ ...aboutDraft, isNeuro: e.target.checked })}
+                  className="w-5 h-5 rounded border-outline focus:ring-primary text-primary"
+                />
+                <span className="text-body-md text-on-surface">{t("profile.isNeuro")}</span>
+              </label>
+
+              {aboutDraft.isNeuro && (
+                <fieldset className="space-y-3 rounded-xl border border-outline-variant p-4">
+                  <legend className="px-1 text-body-sm text-on-surface-variant">{t("profile.neuroSelectAll")}</legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+                    {NEURODIVERGENCIAS_PADRAO.map((neuro) => (
+                      <label key={neuro} className="flex min-h-[44px] items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={aboutDraft.standard.includes(neuro)}
+                          onChange={(e) =>
+                            !busy.about &&
+                            setAboutDraft({
+                              ...aboutDraft,
+                              standard: e.target.checked
+                                ? [...aboutDraft.standard, neuro]
+                                : aboutDraft.standard.filter((n) => n !== neuro),
+                            })
+                          }
+                          className="w-5 h-5 rounded border-outline focus:ring-primary text-primary"
+                        />
+                        <span className="text-body-sm text-on-surface">{neuro}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div>
+                    <label htmlFor="profile-other-neuro" className={LABEL}>{t("profile.otherNeuro")}</label>
+                    <input
+                      id="profile-other-neuro"
+                      value={aboutDraft.other}
+                      readOnly={busy.about}
+                      onChange={(e) => setAboutDraft({ ...aboutDraft, other: e.target.value })}
+                      placeholder="Ex: TCI, Disgrafia"
+                      className={FIELD}
+                    />
+                  </div>
+                </fieldset>
+              )}
+              {formActions("about", () => cancel("about", "about", () => setAboutDraft(null)))}
+            </form>
+          )}
+
+          <BlockFeedback feedback={feedback.about} />
+        </section>
+      </Card>
+
+      <div className="pt-4">
         <button
           type="button"
           onClick={() => setIsLogoutModalOpen(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 text-error hover:bg-error/10 border border-error/30 rounded-lg transition-colors font-bold text-label-md cursor-pointer"
+          className="flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 text-error hover:bg-error/10 border border-error/30 rounded-lg transition-colors font-bold text-label-md cursor-pointer"
         >
-          <LogOut size={18} />
-          <span>{t("sidebar.logout")}</span>
+          <LogOut size={18} aria-hidden="true" />
+          <span>{t("profile.logout")}</span>
         </button>
-        <div className="flex justify-end items-center gap-3">
-        <button 
-          onClick={() => {
-            // Reset to last saved state
-            if (perfil) {
-              setFirstName(perfil.primeiro_nome || "");
-              setLastName(perfil.sobrenome || "");
-              setIsNeurodivergent(perfil.neurodivergente || false);
-              setSelectedNeuro(perfil.neurodivergencias || []);
-            }
-            if (user) setEmail(user.email || "");
-            setPassword("");
-          }}
-          className="btn-outline px-6"
-          disabled={isSaving}
-        >
-          {t("profile.cancel")}
-        </button>
-        <button 
-          onClick={handleSave}
-          disabled={isSaving}
-          className="btn-primary px-8 min-w-[120px]"
-        >
-          {isSaving ? t("profile.saving") : t("profile.save")}
-        </button>
-        </div>
       </div>
 
       <LogoutConfirmModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirmLogout={handleLogout}
-        hasUnsavedChanges={
-          Boolean(password) ||
-          firstName !== (perfil?.primeiro_nome || "") ||
-          lastName !== (perfil?.sobrenome || "") ||
-          email !== (user?.email || "") ||
-          isNeurodivergent !== Boolean(perfil?.neurodivergente)
-        }
+        hasUnsavedChanges={hasUnsavedChanges}
       />
     </div>
   );
