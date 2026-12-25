@@ -15,6 +15,7 @@ import type { Task } from "../types/database";
 import { OtherDaysTasks } from "../components/OtherDaysTasks";
 import { organizeByPriority } from "../utils/organizeByPriority";
 import { getOtherDaysTasks } from "../utils/otherDaysTasks";
+import { getDoneTodayTasks, isQuickDone } from "../utils/doneToday";
 
 export const DashboardPage: React.FC = () => {
   const { t, language } = useLanguage();
@@ -56,19 +57,9 @@ export const DashboardPage: React.FC = () => {
     )}-${String(date.getDate()).padStart(2, "0")}`;
   }, []);
 
-  // Tarefas do "Feito Hoje": apenas tarefas rápidas registradas diretamente ali (contexto === "feito_hoje")
-  // e que foram feitas a menos de 1 dia (24 horas)
-  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-  const doneTodayTasks = useMemo(
-    () =>
-      tasks.filter((t) => {
-        if (t.contexto !== "feito_hoje") return false;
-        if (!t.concluido_em) return false;
-        const timeDiff = Date.now() - new Date(t.concluido_em).getTime();
-        return timeDiff < ONE_DAY_MS;
-      }),
-    [tasks]
-  );
+  // "Feito Hoje": tudo que foi concluído na data de hoje, venha de onde vier.
+  const doneTodayTasks = getDoneTodayTasks(tasks);
+  const quickDoneTasks = doneTodayTasks.filter(isQuickDone);
 
   // Tasks de hoje (filtradas pelos Blocos do Dia ou tarefas avulsas sem bloco)
   const todayTasks = useMemo(
@@ -196,7 +187,11 @@ export const DashboardPage: React.FC = () => {
   const handleUpdateTask = async (taskData: Partial<Omit<Task, "id" | "usuario_id" | "criado_em" | "atualizado_em">>) => {
     if (!selectedTask) return;
     try {
-      await updateTask(selectedTask.id, taskData);
+      // O formulário não conhece a origem "+": sem isto a edição apagaria a marca.
+      await updateTask(
+        selectedTask.id,
+        isQuickDone(selectedTask) ? { ...taskData, contexto: selectedTask.contexto } : taskData
+      );
       setIsTaskModalOpen(false);
       setSelectedTask(null);
       setIsDoneMode(false);
@@ -207,7 +202,7 @@ export const DashboardPage: React.FC = () => {
 
   const handleClearDoneToday = async () => {
     try {
-      await Promise.all(doneTodayTasks.map((t) => deleteTask(t.id)));
+      await Promise.all(quickDoneTasks.map((t) => deleteTask(t.id)));
       setIsClearDoneModalOpen(false);
     } catch (err) {
       console.error("Erro ao limpar tarefas feitas:", err);

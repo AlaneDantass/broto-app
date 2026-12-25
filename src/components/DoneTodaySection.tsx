@@ -5,6 +5,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useSensorial } from "../contexts/SensorialContext";
 import { PASTEL_PALETTE, PASTEL_GREEN_UNIFIED } from "../utils/pastelColors";
 import type { Bloco, Task } from "../types/database";
+import { isQuickDone } from "../utils/doneToday";
 
 interface DoneTodaySectionProps {
   /** Tarefas já concluídas hoje (a ordenação é feita aqui). */
@@ -52,7 +53,7 @@ export const DoneTodaySection: React.FC<DoneTodaySectionProps> = ({
             )}
           </h2>
           <div className="flex items-center gap-1">
-            {sorted.length > 0 && onClear && (
+            {sorted.some(isQuickDone) && onClear && (
               <button
                 type="button"
                 onClick={onClear}
@@ -122,14 +123,16 @@ export const DoneTodaySection: React.FC<DoneTodaySectionProps> = ({
                     >
                       <Edit2 size={16} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(task.id)}
-                      title={t("common.delete")}
-                      className="p-1.5 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {isQuickDone(task) && (
+                      <button
+                        type="button"
+                        onClick={() => onDelete(task.id)}
+                        title={t("common.delete")}
+                        className="p-1.5 text-[#A5A58D] hover:text-[#6B705C] hover:bg-[#A5A58D] hover:bg-opacity-20 rounded transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </li>
               );
