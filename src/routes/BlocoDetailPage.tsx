@@ -549,6 +549,7 @@ export const BlocoDetailPage: React.FC = () => {
         <FocusMode
           task={focusTask}
           onClose={() => setFocusTask(null)}
+          hyperfocusPercent={config?.limiar_hiperfoco_percentual}
           onSave={handleCompleteFocus}
           onCaptureDesvio={() => setIsCaptureOpen(true)}
         />

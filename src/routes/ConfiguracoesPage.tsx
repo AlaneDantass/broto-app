@@ -3,7 +3,7 @@ import { useConfiguracoes } from "../hooks/useConfiguracoes";
 import { useGoogleAgenda } from "../hooks/useGoogleAgenda";
 import { Card, SkeletonLoader, CustomSelect, ErrorState } from "../components";
 import { SettingsSection } from "../components/SettingsSection";
-import { Clock, Brain, Sliders, Zap, Target, Hash, Puzzle, BookOpen, RefreshCw, Info, Globe, Calendar, CheckCircle2, Loader2, Unlink, Ear, Volume2, Bell, Palette, Minimize2, Type } from "lucide-react";
+import { Clock, Puzzle, BookOpen, RefreshCw, Info, Globe, Calendar, CheckCircle2, Loader2, Unlink, Ear, Volume2, Bell, Palette, Minimize2, Type } from "lucide-react";
 import { useLanguage, type Language } from "../contexts/LanguageContext";
 import { PomodoroBackgroundSettings } from "../components/PomodoroBackgroundSettings";
 import { McpTokensSection } from "../components/McpTokensSection";
@@ -127,23 +127,31 @@ export const ConfiguracoesPage: React.FC = () => {
       >
         {/* Hyperfocus Threshold */}
         <div>
-          <label className="block text-label-md text-on-surface mb-3">
-            {t("settings.limiarHiperfoco")} <span className="font-bold text-primary">{getDisplayValue("limiar_hiperfoco_percentual", 100)}%</span>
+          <label htmlFor="limiar-hiperfoco" className="block text-label-md text-on-surface mb-3">
+            {t("settings.limiarHiperfoco")} <span aria-hidden="true" className="font-bold text-primary">{getDisplayValue("limiar_hiperfoco_percentual", 150)}%</span>
           </label>
           <input
+            id="limiar-hiperfoco"
+            aria-valuetext={`${getDisplayValue("limiar_hiperfoco_percentual", 150)}%`}
+            aria-describedby="limiar-hiperfoco-desc"
             type="range"
             min="100"
             max="300"
             step="10"
-            value={getDisplayValue("limiar_hiperfoco_percentual", 100)}
+            value={getDisplayValue("limiar_hiperfoco_percentual", 150)}
             onChange={(e) =>
               handleSliderChange("limiar_hiperfoco_percentual", parseInt(e.target.value))
             }
             onMouseUp={(e) => handleSliderEnd("limiar_hiperfoco_percentual", parseInt((e.target as HTMLInputElement).value))}
             onTouchEnd={(e) => handleSliderEnd("limiar_hiperfoco_percentual", parseInt((e.target as HTMLInputElement).value))}
+            onKeyUp={(e) => {
+              // Só teclas que mudam o valor: Tab ou Shift não gravam.
+              if (/^(Arrow|Home|End|Page)/.test(e.key))
+                handleSliderEnd("limiar_hiperfoco_percentual", parseInt(e.currentTarget.value));
+            }}
             className="w-full accent-primary cursor-pointer"
           />
-          <p className="text-body-sm text-on-surface-variant mt-2">
+          <p id="limiar-hiperfoco-desc" className="text-body-sm text-on-surface-variant mt-2">
             {t("settings.limiarDesc")}
             <br />
             <span className="text-label-sm">{t("settings.limiarValues")}</span>
@@ -202,90 +210,6 @@ export const ConfiguracoesPage: React.FC = () => {
             Define como as linhas de horário serão divididas na visão da semana.
           </p>
         </div>
-      </SettingsSection>
-
-      {/* Intelligent Assistance */}
-      <SettingsSection
-        title={
-          <span className="flex items-center gap-2">
-            <Brain size={20} className="text-primary" />
-            {t("settings.ia")}
-          </span>
-        }
-        description={t("settings.iaDesc")}
-      >
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={config.estimativa_ia_ativa}
-            onChange={(e) => handleUpdate("estimativa_ia_ativa", e.target.checked)}
-            disabled={isSaving}
-            className="w-5 h-5 accent-primary cursor-pointer rounded"
-          />
-          <span className="text-body-md text-on-surface">
-            {t("settings.iaCheckbox")}
-          </span>
-        </label>
-        <p className="text-body-sm text-on-surface-variant">
-          {t("settings.iaCheckboxDesc")}
-        </p>
-      </SettingsSection>
-
-      {/* Task Fields */}
-      <SettingsSection
-        title={
-          <span className="flex items-center gap-2">
-            <Sliders size={20} className="text-primary" />
-            {t("settings.camposAvancados")}
-          </span>
-        }
-        description={t("settings.camposAvancadosDesc")}
-      >
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={config.campo_energia_estimada_visivel}
-            onChange={(e) => handleUpdate("campo_energia_estimada_visivel", e.target.checked)}
-            disabled={isSaving}
-            className="w-5 h-5 accent-primary cursor-pointer rounded"
-          />
-          <span className="flex items-center gap-2 text-body-md text-on-surface">
-            <Zap size={18} className="text-primary flex-shrink-0" />
-            {t("settings.energiaEstimada")}
-          </span>
-        </label>
-
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={config.campo_contexto_visivel}
-            onChange={(e) => handleUpdate("campo_contexto_visivel", e.target.checked)}
-            disabled={isSaving}
-            className="w-5 h-5 accent-primary cursor-pointer rounded"
-          />
-          <span className="flex items-center gap-2 text-body-md text-on-surface">
-            <Target size={18} className="text-primary flex-shrink-0" />
-            {t("settings.contexto")}
-          </span>
-        </label>
-
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={config.campo_prioridade_numerica_visivel}
-            onChange={(e) => handleUpdate("campo_prioridade_numerica_visivel", e.target.checked)}
-            disabled={isSaving}
-            className="w-5 h-5 accent-primary cursor-pointer rounded"
-          />
-          <span className="flex items-center gap-2 text-body-md text-on-surface">
-            <Hash size={18} className="text-primary flex-shrink-0" />
-            {t("settings.prioridade")}
-          </span>
-        </label>
-
-        <p className="text-body-sm text-on-surface-variant pt-2">
-          {t("settings.camposDesc")}
-        </p>
       </SettingsSection>
 
       {/* Pomodoro Configuration */}
