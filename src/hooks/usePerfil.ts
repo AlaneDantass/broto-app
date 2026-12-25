@@ -9,8 +9,8 @@ import {
   subscribeCacheKey,
 } from "../utils/hookCache";
 
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const ALLOWED_AVATAR_MIME_EXT: Record<string, string> = {
+export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_AVATAR_MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
@@ -133,7 +133,7 @@ export function usePerfil() {
     }
 
     if (file.size > MAX_AVATAR_BYTES) {
-      throw new Error("A imagem deve ter no máximo 5 MB.");
+      throw new Error(`A imagem deve ter no máximo ${MAX_AVATAR_BYTES / 1024 / 1024} MB.`);
     }
 
     const filePath = `${user.id}/${crypto.randomUUID()}.${ext}`;
