@@ -17,6 +17,10 @@ export const ALLOWED_AVATAR_MIME_EXT: Record<string, string> = {
   "image/gif": "gif",
 };
 
+// Campos salvos enquanto uma busca do perfil está no ar, por chave de cache.
+// A resposta dessa busca pode ser anterior à gravação e não deve desfazê-la.
+const savedDuringFetch = new Map<string, Partial<PerfilUsuario>>();
+
 export function usePerfil() {
   const { user } = useAuth();
   const cacheKey = user ? `perfil:${user.id}` : null;
@@ -41,6 +45,7 @@ export function usePerfil() {
         const result = await dedupFetch<PerfilUsuario>(
           cacheKey,
           async () => {
+            savedDuringFetch.set(cacheKey, {});
             const { data, error: fetchError } = await supabase
               .from("perfis_usuario")
               .select("*")
@@ -60,7 +65,7 @@ export function usePerfil() {
               }
               throw fetchError;
             }
-            return data as PerfilUsuario;
+            return { ...(data as PerfilUsuario), ...savedDuringFetch.get(cacheKey) };
           },
           { force, staleTimeMs: 30_000 }
         );
@@ -117,9 +122,20 @@ export function usePerfil() {
 
     if (updateErr) throw updateErr;
     const typed = data as PerfilUsuario;
-    setCachedData(cacheKey, typed);
-    setPerfil(typed);
-    return typed;
+
+    // A resposta traz a linha inteira. Só os campos enviados são aplicados, para
+    // uma resposta atrasada não trazer de volta o valor antigo dos outros.
+    const saved = Object.fromEntries(
+      [...Object.keys(updates), "atualizado_em"].map((key) => [key, typed[key as keyof PerfilUsuario]])
+    ) as Partial<PerfilUsuario>;
+    const pending = savedDuringFetch.get(cacheKey);
+    if (pending) Object.assign(pending, saved);
+
+    const current = getCachedData<PerfilUsuario>(cacheKey);
+    const next = current ? { ...current, ...saved } : typed;
+    setCachedData(cacheKey, next);
+    setPerfil(next);
+    return next;
   };
 
   const updateAvatar = async (file: File) => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, LogOut, User as UserIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, LogOut, Mail, User as UserIcon } from "lucide-react";
 import { ALLOWED_AVATAR_MIME_EXT, MAX_AVATAR_BYTES, usePerfil } from "../hooks/usePerfil";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -15,9 +15,10 @@ const NEURODIVERGENCIAS_PADRAO = [
   "Dispraxia",
 ];
 
-type BlockId = "identity" | "email" | "password" | "about";
+type BlockId = "photo" | "name" | "email" | "password" | "about";
 type Trigger = "name" | "photo" | "email" | "password" | "about";
-type Feedback = { type: "success" | "error"; text: string };
+// `invalid` marca o campo: só para erro no valor digitado, não de rede ou servidor.
+type Feedback = { type: "success" | "info" | "error"; text: string; invalid?: boolean };
 
 interface AboutDraft {
   isNeuro: boolean;
@@ -40,32 +41,34 @@ const PRIMARY =
 const FIELD = "input w-full min-h-[44px]";
 const LABEL = "block text-label-md text-on-surface font-medium mb-2";
 
-/** Região sempre montada, para o leitor de tela anunciar a mensagem. */
-const BlockFeedback: React.FC<{ feedback?: Feedback }> = ({ feedback }) => (
-  <>
-    {(["success", "error"] as const).map((type) => {
-      const Icon = type === "success" ? CheckCircle2 : AlertTriangle;
-      return (
-        <div key={type} role={type === "success" ? "status" : "alert"}>
-          {feedback?.type === type && (
-            <p
-              className={`mt-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-body-sm text-on-surface ${
-                type === "success" ? "border-primary" : "border-error"
-              }`}
-            >
-              <Icon
-                size={18}
-                aria-hidden="true"
-                className={`mt-0.5 shrink-0 ${type === "success" ? "text-primary" : "text-error"}`}
-              />
-              <span className="min-w-0 break-words">{feedback.text}</span>
-            </p>
-          )}
-        </div>
-      );
-    })}
-  </>
-);
+const FEEDBACK_STYLES = {
+  success: { Icon: CheckCircle2, border: "border-primary", icon: "text-primary" },
+  info: { Icon: Mail, border: "border-outline-variant", icon: "text-on-surface-variant" },
+  error: { Icon: AlertTriangle, border: "border-error", icon: "text-error" },
+};
+
+/** Regiões sempre montadas, para o leitor de tela anunciar a mensagem. */
+const BlockFeedback: React.FC<{ feedback?: Feedback; errorId?: string }> = ({ feedback, errorId }) => {
+  const message = feedback && (() => {
+    const { Icon, border, icon } = FEEDBACK_STYLES[feedback.type];
+    return (
+      <p
+        id={feedback.type === "error" ? errorId : undefined}
+        className={`mt-4 flex items-start gap-2 rounded-lg border px-4 py-3 text-body-sm text-on-surface ${border}`}
+      >
+        <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${icon}`} />
+        <span className="min-w-0 break-words">{feedback.text}</span>
+      </p>
+    );
+  })();
+
+  return (
+    <>
+      <div role="status">{feedback?.type !== "error" && message}</div>
+      <div role="alert">{feedback?.type === "error" && message}</div>
+    </>
+  );
+};
 
 export const PerfilPage: React.FC = () => {
   const { user, signOut } = useAuth();
@@ -106,15 +109,24 @@ export const PerfilPage: React.FC = () => {
   const report = (block: BlockId, value?: Feedback) =>
     setFeedback((prev) => ({ ...prev, [block]: value }));
 
+  const clearError = (block: BlockId) => {
+    if (feedback[block]?.type === "error") report(block);
+  };
+
   /** Grava um bloco. Em caso de falha, ele continua aberto com o texto digitado. */
-  const run = async (block: BlockId, errorKey: string, action: () => Promise<string>, done?: () => void) => {
+  const run = async (
+    block: BlockId,
+    errorKey: string,
+    action: () => Promise<string | Feedback>,
+    done?: () => void
+  ) => {
     if (busy[block]) return;
     setBusy((prev) => ({ ...prev, [block]: true }));
     report(block);
     try {
       const message = await action();
       done?.();
-      report(block, { type: "success", text: message });
+      report(block, typeof message === "string" ? { type: "success", text: message } : message);
     } catch (err) {
       console.error(`Erro ao salvar o bloco ${block}:`, err);
       report(block, { type: "error", text: t(errorKey) + errorText(err) });
@@ -158,14 +170,14 @@ export const PerfilPage: React.FC = () => {
     if (!file) return;
 
     if (!ALLOWED_AVATAR_MIME_EXT[file.type]) {
-      report("identity", { type: "error", text: t("profile.errorAvatarType") });
+      report("photo", { type: "error", text: t("profile.errorAvatarType") });
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      report("identity", { type: "error", text: t("profile.errorAvatarSize").replace("{mb}", maxMb) });
+      report("photo", { type: "error", text: t("profile.errorAvatarSize").replace("{mb}", maxMb) });
       return;
     }
-    void run("identity", "profile.errorAvatarUpload", async () => {
+    void run("photo", "profile.errorAvatarUpload", async () => {
       await updateAvatar(file);
       return t("profile.successAvatar");
     });
@@ -173,7 +185,7 @@ export const PerfilPage: React.FC = () => {
 
   const handleRemovePhoto = () =>
     run(
-      "identity",
+      "photo",
       "profile.errorAvatarRemove",
       async () => {
         await updatePerfil({ avatar_url: null });
@@ -186,7 +198,7 @@ export const PerfilPage: React.FC = () => {
     e.preventDefault();
     if (!nameDraft) return;
     void run(
-      "identity",
+      "name",
       "profile.errorSave",
       async () => {
         await updatePerfil({ primeiro_nome: nameDraft.first.trim(), sobrenome: nameDraft.last.trim() });
@@ -201,11 +213,11 @@ export const PerfilPage: React.FC = () => {
     if (emailDraft === null) return;
     const email = emailDraft.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      report("email", { type: "error", text: t("profile.errorEmailInvalid") });
+      report("email", { type: "error", text: t("profile.errorEmailInvalid"), invalid: true });
       return;
     }
     if (email.toLowerCase() === user?.email?.toLowerCase()) {
-      report("email", { type: "error", text: t("profile.errorEmailSame") });
+      report("email", { type: "error", text: t("profile.errorEmailSame"), invalid: true });
       return;
     }
     void run(
@@ -216,7 +228,8 @@ export const PerfilPage: React.FC = () => {
         if (error) throw error;
         // Com confirmação pendente, `email` continua o antigo e o novo vem em `new_email`.
         const changed = data.user.email?.toLowerCase() === email.toLowerCase();
-        return t(changed ? "profile.successEmail" : "profile.emailPending");
+        if (changed) return t("profile.successEmail");
+        return { type: "info", text: t("profile.emailPending").replace("{novo}", () => email) };
       },
       () => close("email", () => setEmailDraft(null))
     );
@@ -226,7 +239,7 @@ export const PerfilPage: React.FC = () => {
     e.preventDefault();
     if (passwordDraft === null) return;
     if (!isPasswordValid(passwordDraft)) {
-      report("password", { type: "error", text: t("profile.errorPassword") });
+      report("password", { type: "error", text: t("profile.errorPassword"), invalid: true });
       return;
     }
     void run(
@@ -337,15 +350,15 @@ export const PerfilPage: React.FC = () => {
                 <button
                   type="button"
                   ref={triggerRef("photo")}
-                  onClick={() => !busy.identity && fileInputRef.current?.click()}
-                  aria-disabled={busy.identity}
+                  onClick={() => !busy.photo && fileInputRef.current?.click()}
+                  aria-disabled={busy.photo}
                   aria-describedby="profile-photo-help"
                   className={BUTTON}
                 >
                   {t("profile.changePhoto")}
                 </button>
                 {perfil?.avatar_url && (
-                  <button type="button" onClick={() => void handleRemovePhoto()} aria-disabled={busy.identity} className={BUTTON}>
+                  <button type="button" onClick={() => void handleRemovePhoto()} aria-disabled={busy.photo} className={BUTTON}>
                     {t("profile.removePhoto")}
                   </button>
                 )}
@@ -354,7 +367,7 @@ export const PerfilPage: React.FC = () => {
                     type="button"
                     ref={triggerRef("name")}
                     onClick={() => {
-                      report("identity");
+                      report("name");
                       setNameDraft(savedName);
                     }}
                     className={`${BUTTON} sm:ml-auto`}
@@ -379,7 +392,7 @@ export const PerfilPage: React.FC = () => {
                     autoFocus
                     autoComplete="given-name"
                     value={nameDraft.first}
-                    readOnly={busy.identity}
+                    readOnly={busy.name}
                     onChange={(e) => setNameDraft({ ...nameDraft, first: e.target.value })}
                     className={FIELD}
                   />
@@ -390,28 +403,29 @@ export const PerfilPage: React.FC = () => {
                     id="profile-last-name"
                     autoComplete="family-name"
                     value={nameDraft.last}
-                    readOnly={busy.identity}
+                    readOnly={busy.name}
                     onChange={(e) => setNameDraft({ ...nameDraft, last: e.target.value })}
                     className={FIELD}
                   />
                 </div>
               </div>
-              {formActions("identity", () => cancel("identity", "name", () => setNameDraft(null)))}
+              {formActions("name", () => cancel("name", "name", () => setNameDraft(null)))}
             </form>
           )}
 
-          <BlockFeedback feedback={feedback.identity} />
+          <BlockFeedback feedback={feedback.photo} />
+          <BlockFeedback feedback={feedback.name} />
         </section>
       </Card>
 
       <Card>
         <section aria-labelledby="profile-access">
-          <h2 id="profile-access" className="text-title-md font-bold text-on-surface mb-2">{t("profile.access")}</h2>
+          <h2 id="profile-access" className="text-title-md !font-bold text-on-surface mb-2">{t("profile.access")}</h2>
 
           <div className="py-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-label-md font-bold text-on-surface">{t("profile.email")}</h3>
+                <h3 className="text-label-md !font-bold text-on-surface">{t("profile.email")}</h3>
                 <p className="text-body-sm text-on-surface-variant break-all">{user?.email}</p>
               </div>
               {emailDraft === null && (
@@ -440,19 +454,24 @@ export const PerfilPage: React.FC = () => {
                     autoComplete="email"
                     value={emailDraft}
                     readOnly={busy.email}
-                    onChange={(e) => setEmailDraft(e.target.value)}
-                    className={FIELD}
+                    onChange={(e) => {
+                      clearError("email");
+                      setEmailDraft(e.target.value);
+                    }}
+                    aria-invalid={feedback.email?.invalid || undefined}
+                    aria-describedby={feedback.email?.invalid ? "profile-email-error" : undefined}
+                    className={`${FIELD} ${feedback.email?.invalid ? "border-error focus:border-error" : ""}`}
                   />
                 </div>
                 {formActions("email", () => cancel("email", "email", () => setEmailDraft(null)))}
               </form>
             )}
-            <BlockFeedback feedback={feedback.email} />
+            <BlockFeedback feedback={feedback.email} errorId="profile-email-error" />
           </div>
 
           <div className="border-t border-outline-variant pt-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-label-md font-bold text-on-surface">{t("profile.password")}</h3>
+              <h3 className="text-label-md !font-bold text-on-surface">{t("profile.password")}</h3>
               {passwordDraft === null && (
                 <button
                   type="button"
@@ -474,14 +493,20 @@ export const PerfilPage: React.FC = () => {
                 <div ref={passwordRef} className="[&_button[aria-pressed]]:w-11 [&_button[aria-pressed]]:h-11">
                   <PasswordCreator
                     value={passwordDraft}
-                    onChange={(value) => !busy.password && setPasswordDraft(value)}
+                    onChange={(value) => {
+                      if (busy.password) return;
+                      clearError("password");
+                      setPasswordDraft(value);
+                    }}
+                    invalid={feedback.password?.invalid}
+                    errorId={feedback.password?.invalid ? "profile-password-error" : undefined}
                     label={t("profile.newPassword")}
                   />
                 </div>
                 {formActions("password", () => cancel("password", "password", () => setPasswordDraft(null)))}
               </form>
             )}
-            <BlockFeedback feedback={feedback.password} />
+            <BlockFeedback feedback={feedback.password} errorId="profile-password-error" />
           </div>
         </section>
       </Card>
@@ -489,7 +514,7 @@ export const PerfilPage: React.FC = () => {
       <Card>
         <section aria-labelledby="profile-about">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="profile-about" className="text-title-md font-bold text-on-surface">{t("profile.aboutTitle")}</h2>
+            <h2 id="profile-about" className="text-title-md !font-bold text-on-surface">{t("profile.aboutTitle")}</h2>
             {!aboutDraft && !profileUnavailable && (
               <button
                 type="button"
@@ -557,7 +582,7 @@ export const PerfilPage: React.FC = () => {
                       value={aboutDraft.other}
                       readOnly={busy.about}
                       onChange={(e) => setAboutDraft({ ...aboutDraft, other: e.target.value })}
-                      placeholder="Ex: TCI, Disgrafia"
+                      placeholder={t("profile.otherPlaceholder")}
                       className={FIELD}
                     />
                   </div>
