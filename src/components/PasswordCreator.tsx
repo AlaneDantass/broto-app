@@ -21,15 +21,13 @@ interface PasswordCreatorProps {
   onChange: (value: string) => void;
   label?: string;
   compact?: boolean;
+  invalid?: boolean;
+  /** Id do texto de erro, somado à descrição da dica. */
+  errorId?: string;
 }
 
-const LEVEL_STYLES = [
-  { bar: "bg-error", text: "text-error" },
-  { bar: "bg-error", text: "text-error" },
-  { bar: "bg-[#C89B6E]", text: "text-[#8C5A2B]" },
-  { bar: "bg-[#669646]", text: "text-[#3D6A2E]" },
-  { bar: "bg-primary", text: "text-primary" },
-];
+// A cor fica só nas barras: no texto ela não dá contraste em todos os temas.
+const LEVEL_BARS = ["bg-error", "bg-error", "bg-[#C89B6E]", "bg-[#669646]", "bg-primary"];
 
 interface TurtlePasswordSceneProps {
   hasLength: boolean;
@@ -430,6 +428,8 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
   onChange,
   label,
   compact = false,
+  invalid = false,
+  errorId,
 }) => {
   const { language } = useLanguage();
   const en = language === "en";
@@ -489,7 +489,7 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
     onChange(next);
   };
 
-  const style = LEVEL_STYLES[score];
+  const barColor = LEVEL_BARS[score];
   const heroLabel = en
     ? `Interactive password strength tortoise, ${score} of 4 shell protections active${visible ? ", eyes hidden for privacy" : ""}`
     : `Tartaruga interativa de força da senha, ${score} de 4 proteções no casco ativas${visible ? ", olhos recolhidos por privacidade" : ""}`;
@@ -533,8 +533,11 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
-            aria-describedby={statusId}
-            className="w-full min-h-[44px] pl-4 pr-12 py-2.5 bg-surface-container-low border border-outline-variant focus:border-primary rounded-xl text-on-surface placeholder-on-surface-variant transition-colors"
+            aria-invalid={invalid || undefined}
+            aria-describedby={errorId ? `${statusId} ${errorId}` : statusId}
+            className={`w-full min-h-[44px] pl-4 pr-12 py-2.5 bg-surface-container-low border rounded-xl text-on-surface placeholder-on-surface-variant transition-colors ${
+              invalid ? "border-error focus:border-error" : "border-outline-variant focus:border-primary"
+            }`}
             placeholder={en ? "Enter a password" : "Crie uma senha"}
           />
           <button
@@ -567,7 +570,7 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
               key={segment}
               className={`h-1.5 rounded-full transition-colors duration-300 ${
                 hasValue && segment < Math.max(score, 1)
-                  ? style.bar
+                  ? barColor
                   : "bg-outline-variant/60"
               }`}
             />
@@ -583,7 +586,7 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
           {hasValue ? (
             <>
               {en ? "Strength" : "Força"}:{" "}
-              <span className={`font-semibold ${style.text}`}>
+              <span className="font-semibold text-on-surface">
                 {levelLabels[score]}
               </span>
             </>
@@ -603,7 +606,7 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
               key={rule}
               className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-body-sm transition-colors duration-300 ${
                 ok && highlighted === rule
-                  ? "bg-primary-container/60"
+                  ? "bg-surface-container-high"
                   : ok
                   ? "bg-surface-container-low"
                   : "bg-transparent"
