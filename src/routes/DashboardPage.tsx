@@ -8,6 +8,7 @@ import { useEventosCalendario } from "../hooks/useEventosCalendario";
 import { Card, TaskModal, EventoModal, DayPlanSection, DoneTodaySection, SkeletonLoader, ErrorState } from "../components";
 import { TaskPriorityGroup } from "../components/TaskPriorityGroup";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { ProjetoAtual } from "../components/ProjetoAtual";
 import { Plus } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -471,6 +472,8 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </Card>
+
+      <ProjetoAtual />
 
       {/* Active Blocks */}
       <div>
