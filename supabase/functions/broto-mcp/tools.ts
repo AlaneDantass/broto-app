@@ -7,6 +7,28 @@ import {
   syncUpdateToGoogle,
   type EventoBroto,
 } from "../_shared/googleCalendar.ts";
+import {
+  modoDe,
+  PREPARO,
+  colunaDa,
+  comRelatos,
+  etapaAtual,
+  etapasDoProjeto,
+  montarPrompt,
+  MAX_ETAPAS_PLANO,
+  MAX_TAREFAS,
+  tarefasAgora,
+  temConteudo,
+  trilhaComTarefas,
+  trilhaPadrao,
+  ultimoRelato,
+  validarPlano,
+  type Descoberta,
+  type EtapaGuia,
+  type FaseGuia,
+  type Relato,
+  type RespostasGuia,
+} from "../_shared/guiaProjeto.ts";
 
 export interface McpToolDefinition {
   name: string;
@@ -15,10 +37,16 @@ export interface McpToolDefinition {
 }
 
 type Args = Record<string, unknown>;
+/** Vem do token. `escopo` "projetos" só enxerga o guia de projetos. */
+export interface Acesso {
+  escopo: string;
+  nome: string;
+}
 type ToolHandler = (
   supabase: SupabaseClient,
   usuarioId: string,
-  args: Args
+  args: Args,
+  acesso: Acesso
 ) => Promise<unknown>;
 
 function str(val: unknown): string | undefined {
@@ -150,6 +178,126 @@ async function trySyncGoogle(
       note: err instanceof Error ? err.message : "Falha na sincronização Google",
     };
   }
+}
+
+const MAX_RELATOS = 600;
+
+async function lerRelatos(supabase: SupabaseClient, usuarioId: string, projetoId: string): Promise<Relato[]> {
+  const { data, error } = await supabase
+    .from("projeto_relatos")
+    .select("id, etapa_id, tarefa_id, situacao, resumo, teste, link, agente, criado_em")
+    .eq("projeto_id", projetoId)
+    .eq("usuario_id", usuarioId);
+  if (error) throw new Error("Não consegui ler o andamento do projeto. Tente de novo.");
+  return (data || []) as Relato[];
+}
+
+type NovoRelato = Pick<Relato, "etapa_id" | "situacao" | "resumo"> & Partial<Pick<Relato, "tarefa_id" | "teste" | "link">>;
+
+async function gravarRelato(
+  supabase: SupabaseClient,
+  usuarioId: string,
+  p: { id: string; relatos: Relato[] },
+  acesso: Acesso,
+  novo: NovoRelato
+) {
+  if (p.relatos.length >= MAX_RELATOS) throw new Error("Este projeto chegou ao limite de avisos. Fale com a pessoa.");
+  const { error } = await supabase.from("projeto_relatos").insert({
+    usuario_id: usuarioId,
+    projeto_id: p.id,
+    ...novo,
+    // O nome do acesso é "Ferramenta: Projeto".
+    agente: acesso.nome.split(":")[0].trim().slice(0, 50) || "IA",
+  });
+  if (error) throw new Error("Não consegui registrar o avanço. Tente de novo.");
+}
+
+interface ProjetoAberto {
+  id: string;
+  titulo: string;
+  descricao: string;
+  fase: FaseGuia;
+  descoberta: Descoberta;
+  /** O que a pessoa gravou, sem os avisos da IA. */
+  minhas: RespostasGuia;
+  respostas: RespostasGuia;
+  relatos: Relato[];
+}
+
+/** Projeto em andamento, já com o que a IA marcou. */
+async function abrirProjeto(supabase: SupabaseClient, usuarioId: string, projetoId: string): Promise<ProjetoAberto> {
+  const { data, error } = await supabase
+    .from("projetos")
+    .select("id, titulo, descricao, estado, respostas, descoberta")
+    .eq("id", projetoId)
+    .eq("usuario_id", usuarioId)
+    .maybeSingle();
+  if (error) throw new Error("Não consegui ler o projeto. Confira o projeto_id em get_projeto_atual.");
+  if (!data) throw new Error("Projeto não encontrado.");
+  if (data.estado !== "planejamento" && data.estado !== "execucao") {
+    throw new Error("Este projeto não está em andamento. A pessoa muda isso na tela do Broto.");
+  }
+  return montarAberto(data, await lerRelatos(supabase, usuarioId, projetoId));
+}
+
+const montarAberto = (p: Record<string, unknown>, relatos: Relato[]): ProjetoAberto => ({
+  id: p.id as string,
+  titulo: p.titulo as string,
+  descricao: p.descricao as string,
+  fase: p.estado as FaseGuia,
+  descoberta: p.descoberta as Descoberta,
+  minhas: p.respostas as RespostasGuia,
+  respostas: comRelatos(p.respostas as RespostasGuia, relatos),
+  relatos,
+});
+
+async function quemDefine(supabase: SupabaseClient, usuarioId: string): Promise<"broto" | "ia"> {
+  const { data, error } = await supabase
+    .from("configuracoes_usuario")
+    .select("etapas_definidas_por")
+    .eq("usuario_id", usuarioId)
+    .maybeSingle();
+  if (error) throw new Error("Não consegui ler as preferências da pessoa. Tente de novo.");
+  return data?.etapas_definidas_por === "ia" ? "ia" : "broto";
+}
+
+const etapasDeTrabalho = (p: ProjetoAberto) => etapasDoProjeto(p.descoberta).filter((e) => !PREPARO.includes(e.id));
+
+/** O que a IA faz agora, em uma frase. */
+function proximoPasso(p: ProjetoAberto, define: "broto" | "ia"): string {
+  const etapa = etapaAtual(p.respostas, p.fase, p.descoberta);
+  if (!etapa) return "Esta fase terminou. Diga à pessoa para escolher o próximo passo na tela do Broto.";
+  if (etapa.id === "etapas" && define === "ia") {
+    return "Monte as etapas e as tarefas a partir da orientacao, mostre à pessoa e envie com enviar_plano.";
+  }
+  if (PREPARO.includes(etapa.id)) return `Espere: a pessoa ainda precisa terminar "${etapa.titulo}" na tela do Broto.`;
+  if (etapa.id === "fechamento") {
+    return "Ajude a colocar o projeto no ar. Ao terminar, use relatar_avanco com situacao aval. Quem cola o link e publica é a pessoa.";
+  }
+  const pedido = p.respostas[etapa.id]?.pedido;
+  if (pedido) return `Em "${etapa.titulo}" (${etapa.id}), resolva primeiro o ajuste que a pessoa pediu: ${pedido}`;
+  const tarefas = tarefasAgora(etapa, p.respostas, p.relatos);
+  const tarefa = tarefas.find((t) => t.situacao === "fazendo") ?? tarefas.find((t) => t.situacao === "falta");
+  if (tarefa) return `Etapa "${etapa.titulo}" (${etapa.id}), tarefa "${tarefa.titulo}" (${tarefa.id}).`;
+  if (etapa.id === "construcao" && !tarefas.length) {
+    return 'Divida a Construção em tarefas pequenas com definir_tarefas, etapa_id "construcao". Depois comece pela primeira.';
+  }
+  return `Etapa "${etapa.titulo}" (${etapa.id}). ${etapa.objetivo}`;
+}
+
+/** A IA pode mexer nesta etapa agora? */
+function conferirEtapa(p: ProjetoAberto, etapaId: string): EtapaGuia {
+  const etapas = etapasDeTrabalho(p);
+  const etapa = etapas.find((e) => e.id === etapaId);
+  if (!etapa) throw new Error(`Etapa não encontrada. Use um destes ids: ${etapas.map((e) => e.id).join(", ")}.`);
+  if (p.fase !== etapa.fase) {
+    throw new Error(`"${etapa.titulo}" não está aberta agora. O projeto está em ${p.fase === "planejamento" ? "planejamento" : "execução"}.`);
+  }
+  if (!modoDe(p.descoberta.trabalho)) {
+    throw new Error('A pessoa ainda não escolheu como trabalhar. Peça para ela abrir "Como você vai trabalhar" no Broto.');
+  }
+  if (p.respostas[etapaId]?.situacao) throw new Error(`"${etapa.titulo}" já foi concluída. Só a pessoa pode reabrir.`);
+  return etapa;
 }
 
 export const TOOL_DEFINITIONS: McpToolDefinition[] = [
@@ -557,6 +705,91 @@ export const TOOL_DEFINITIONS: McpToolDefinition[] = [
         tag: { type: "string" },
         imagem_url: { type: "string" },
       },
+    },
+  },
+  {
+    name: "get_projeto_atual",
+    description:
+      "Lê os projetos em planejamento e em execução no guia do Broto, com o modo de trabalho, as etapas, a atual, as decisões já tomadas e o que a IA pode ou não fazer. Consulte antes de ajudar num projeto e respeite os limites.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "enviar_plano",
+    description:
+      `Define as etapas e as tarefas do projeto no Broto. Só funciona quando a pessoa escolheu que a IA dela define as etapas e o projeto está em planejamento. Use a orientacao de get_projeto_atual e não crie funcionalidade que ela não pediu. No máximo ${MAX_ETAPAS_PLANO} etapas. O Broto põe Publicação no fim. Enviar de novo troca o plano e mantém o que já foi feito.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        projeto_id: { type: "string", description: "id devolvido por get_projeto_atual" },
+        etapas: {
+          type: "array",
+          maxItems: MAX_ETAPAS_PLANO,
+          description: "Em ordem: primeiro as de planejamento, depois as de execução",
+          items: {
+            type: "object",
+            properties: {
+              id: {
+                type: "string",
+                enum: ["referencias", "alinhamento", "visual", "arquitetura", "tarefas", "construcao", "revisao", "fechamento"],
+                description: "Só para usar uma etapa pronta do Broto. Nesse caso, basta id, motivo e tarefas. alinhamento é o Escopo.",
+              },
+              titulo: { type: "string", maxLength: 60 },
+              fase: { type: "string", enum: ["planejamento", "execucao"] },
+              objetivo: { type: "string", maxLength: 300, description: "Para um iniciante: o que esta etapa resolve" },
+              pronto_quando: { type: "string", maxLength: 300, description: "Algo que a pessoa consegue ver ou testar" },
+              motivo: { type: "string", maxLength: 300, description: "Por que este projeto precisa desta etapa" },
+              tarefas: {
+                type: "array",
+                maxItems: MAX_TAREFAS,
+                items: { type: "string", maxLength: 160 },
+                description: "Partes pequenas, em ordem. Cada uma deixa algo que dá para ver ou testar.",
+              },
+            },
+          },
+        },
+      },
+      required: ["projeto_id", "etapas"],
+    },
+  },
+  {
+    name: "definir_tarefas",
+    description:
+      "Divide uma etapa aberta em tarefas pequenas, ou refaz a divisão. As tarefas já feitas continuam. Cada tarefa deixa algo que a pessoa consegue ver ou testar.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projeto_id: { type: "string", description: "id devolvido por get_projeto_atual" },
+        etapa_id: { type: "string", description: "id da etapa, devolvido por get_projeto_atual" },
+        tarefas: { type: "array", minItems: 1, maxItems: MAX_TAREFAS, items: { type: "string", maxLength: 160 } },
+      },
+      required: ["projeto_id", "etapa_id", "tarefas"],
+    },
+  },
+  {
+    name: "relatar_avanco",
+    description:
+      "Marca no Broto onde o projeto está. Use fazendo ao começar e feito ao terminar cada tarefa. Quando todas as tarefas terminam, o Broto conclui a etapa e abre a próxima. Em etapa sem tarefas, marque a etapa inteira. Só marque feito o que você conferiu de verdade. Use aval quando só a pessoa pode decidir ou fazer. Publicação sempre fica com a pessoa.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projeto_id: { type: "string", description: "id devolvido por get_projeto_atual" },
+        etapa_id: { type: "string", description: "id da etapa, devolvido por get_projeto_atual" },
+        tarefa_id: { type: "string", description: "id da tarefa, devolvido por get_projeto_atual. Obrigatório em feito quando a etapa tem tarefas abertas." },
+        situacao: { type: "string", enum: ["fazendo", "feito", "aval"] },
+        resumo: {
+          type: "string",
+          maxLength: 600,
+          description:
+            "Em português simples, para um iniciante: o que vai fazer ou o que fez, e o que isso significa no projeto. Em aval, diga o que a pessoa precisa decidir ou fazer.",
+        },
+        como_testou: {
+          type: "string",
+          maxLength: 400,
+          description: "Obrigatório em feito: o que você rodou ou abriu e o que viu. Em etapa de conversa, o que a pessoa decidiu.",
+        },
+        link: { type: "string", maxLength: 500, description: "Endereço ou caminho do arquivo gerado, se houver" },
+      },
+      required: ["projeto_id", "etapa_id", "situacao", "resumo"],
     },
   },
   {
@@ -1434,7 +1667,7 @@ const HANDLERS: Record<string, ToolHandler> = {
     throw new Error(`Action inválida: ${action}`);
   },
 
-  async manage_pensamentos(supabase, usuarioId, args) {
+  async manage_pensamentos(supabase, usuarioId, args, acesso) {
     const action = requireId(args, "action");
     if (action === "list") {
       let q = supabase
@@ -1484,7 +1717,7 @@ const HANDLERS: Record<string, ToolHandler> = {
           titulo: pensamento.titulo,
           descricao: pensamento.detalhes || "",
           bloco_id: args.bloco_id ?? null,
-        });
+        }, acesso);
         destinoTipo = "task";
         destinoId = (createdTask as { id: string }).id;
         criadoDestino = createdTask;
@@ -1493,7 +1726,7 @@ const HANDLERS: Record<string, ToolHandler> = {
           action: "create",
           titulo: pensamento.titulo,
           descricao: pensamento.detalhes || "",
-        });
+        }, acesso);
         destinoTipo = "ideia";
         destinoId = (createdIdeia as { id: string }).id;
         criadoDestino = createdIdeia;
@@ -1504,7 +1737,7 @@ const HANDLERS: Record<string, ToolHandler> = {
           bloco_id: blocoId,
           titulo: pensamento.titulo,
           conteudo: pensamento.detalhes || "",
-        });
+        }, acesso);
         destinoTipo = "anotacao";
         destinoId = (createdNota as { id: string }).id;
         criadoDestino = createdNota;
@@ -1650,6 +1883,217 @@ const HANDLERS: Record<string, ToolHandler> = {
     throw new Error(`Action inválida: ${action}`);
   },
 
+  async get_projeto_atual(supabase, usuarioId) {
+    const { data, error } = await supabase
+      .from("projetos")
+      .select("id, titulo, descricao, estado, respostas, descoberta")
+      .eq("usuario_id", usuarioId)
+      .in("estado", ["planejamento", "execucao"]);
+    if (error) throw new Error(error.message);
+    const define = await quemDefine(supabase, usuarioId);
+    return await Promise.all(
+      (data || []).map(async (linha) => {
+        const p = montarAberto(linha, await lerRelatos(supabase, usuarioId, linha.id as string));
+        const { descoberta, respostas, relatos } = p;
+        const etapa = etapaAtual(respostas, p.fase, descoberta);
+        const modo = modoDe(descoberta.trabalho);
+        const etapas = etapasDeTrabalho(p);
+        return {
+          id: p.id,
+          titulo: p.titulo,
+          fase: p.fase,
+          proximo_passo: proximoPasso(p, define),
+          modo_de_trabalho: modo ? `${modo.nome}. ${modo.regra}` : "A pessoa ainda não escolheu. Pergunte antes de fazer algo.",
+          quem_define_as_etapas: define === "ia" ? "Você, com enviar_plano" : "O Broto",
+          etapa_atual: etapa?.titulo ?? null,
+          etapa_atual_id: etapa?.id ?? null,
+          ajuste_pedido: (etapa && respostas[etapa.id]?.pedido) || null,
+          etapas: etapas.map((e) => ({
+            id: e.id,
+            titulo: e.titulo,
+            fase: e.fase,
+            situacao: colunaDa(respostas[e.id]),
+            tarefas: tarefasAgora(e, respostas, relatos).map(({ id, titulo, situacao }) => ({ id, titulo, situacao })),
+          })),
+          // As decisões que ficaram nos avisos, e não nas respostas da pessoa.
+          feito_ate_agora: etapas.flatMap((e) => {
+            const r = ultimoRelato(relatos, e.id);
+            return respostas[e.id]?.situacao && r && !r.tarefa_id ? [{ etapa: e.titulo, resumo: r.resumo }] : [];
+          }),
+          guia_do_iniciante: descoberta.guia ?? null,
+          orientacao: etapa
+            ? montarPrompt({ titulo: p.titulo, descricao: p.descricao, respostas, descoberta }, etapa)
+            : "Todas as etapas desta fase terminaram. A pessoa decide o próximo passo no Broto.",
+        };
+      })
+    );
+  },
+
+  async enviar_plano(supabase, usuarioId, args, acesso) {
+    const p = await abrirProjeto(supabase, usuarioId, requireId(args, "projeto_id"));
+    if ((await quemDefine(supabase, usuarioId)) !== "ia") {
+      throw new Error("A pessoa prefere que o Broto monte as etapas. Ela muda isso em Configurações, em Meus Projetos.");
+    }
+    if (p.fase !== "planejamento") {
+      throw new Error("O projeto já está em execução. Para mudar as tarefas de uma etapa, use definir_tarefas.");
+    }
+    const falta = PREPARO.find((id) => id !== "etapas" && !p.respostas[id]?.situacao);
+    if (falta || !modoDe(p.descoberta.trabalho)) throw new Error(proximoPasso(p, "broto"));
+
+    const manter = (p.descoberta.trilha?.itens ?? []).filter(
+      (i) => i.extra?.origem === "pessoa" || temConteudo(p.respostas[i.id]) || p.relatos.some((r) => r.etapa_id === i.id)
+    );
+    const trilha = validarPlano(args.etapas, p.descoberta.trilha, manter);
+    const { data: salvo, error } = await supabase
+      .from("projetos")
+      .update({ descoberta: { ...p.descoberta, trilha }, atualizado_em: new Date().toISOString() })
+      .eq("id", p.id)
+      .eq("usuario_id", usuarioId)
+      .eq("estado", "planejamento")
+      .select("id");
+    if (error || !salvo?.length) throw new Error("Não consegui salvar o plano. Tente de novo.");
+
+    const tarefas = trilha.itens.reduce((n, i) => n + (i.tarefas?.length ?? 0), 0);
+    await gravarRelato(supabase, usuarioId, p, acesso, {
+      etapa_id: "etapas",
+      situacao: "feito",
+      resumo: `Montei ${trilha.itens.length} etapas e ${tarefas} tarefas.`,
+      teste: "O Broto conferiu o formato do plano.",
+    });
+    const agora = await abrirProjeto(supabase, usuarioId, p.id);
+    return {
+      etapas: etapasDeTrabalho(agora).map((e) => ({ id: e.id, titulo: e.titulo, fase: e.fase, tarefas: e.tarefas ?? [] })),
+      proximo_passo: proximoPasso(agora, "ia"),
+    };
+  },
+
+  async definir_tarefas(supabase, usuarioId, args) {
+    const p = await abrirProjeto(supabase, usuarioId, requireId(args, "projeto_id"));
+    const etapa = conferirEtapa(p, requireId(args, "etapa_id"));
+    const feitas = tarefasAgora(etapa, p.respostas, p.relatos).filter((t) => t.situacao === "feita");
+    const trilha = trilhaComTarefas(
+      p.descoberta.trilha ?? trilhaPadrao(),
+      etapa.id,
+      args.tarefas,
+      feitas.map(({ id, titulo }) => ({ id, titulo }))
+    );
+    const { data: salvo, error } = await supabase
+      .from("projetos")
+      .update({ descoberta: { ...p.descoberta, trilha }, atualizado_em: new Date().toISOString() })
+      .eq("id", p.id)
+      .eq("usuario_id", usuarioId)
+      .eq("estado", p.fase)
+      .select("id");
+    if (error || !salvo?.length) throw new Error("Não consegui salvar as tarefas. Tente de novo.");
+    const agora = await abrirProjeto(supabase, usuarioId, p.id);
+    const nova = etapasDeTrabalho(agora).find((e) => e.id === etapa.id)!;
+    return {
+      etapa: etapa.titulo,
+      tarefas: tarefasAgora(nova, agora.respostas, agora.relatos).map(({ id, titulo, situacao }) => ({ id, titulo, situacao })),
+      proximo_passo: proximoPasso(agora, "broto"),
+    };
+  },
+
+  async relatar_avanco(supabase, usuarioId, args, acesso) {
+    const projetoId = requireId(args, "projeto_id");
+    const etapaId = requireId(args, "etapa_id");
+    const tarefaId = str(args.tarefa_id) || null;
+    const situacao = args.situacao;
+    if (situacao !== "fazendo" && situacao !== "aval" && situacao !== "feito") {
+      throw new Error('situacao deve ser "fazendo", "feito" ou "aval".');
+    }
+    const resumo = requireId(args, "resumo").slice(0, 600);
+    const teste = str(args.como_testou)?.trim().slice(0, 400) || null;
+    const link = str(args.link)?.slice(0, 500) ?? null;
+
+    const p = await abrirProjeto(supabase, usuarioId, projetoId);
+    const etapa = conferirEtapa(p, etapaId);
+    const preparo = PREPARO.find((id) => !p.respostas[id]?.situacao);
+    if (preparo) throw new Error(proximoPasso(p, await quemDefine(supabase, usuarioId)));
+
+    const tarefas = tarefasAgora(etapa, p.respostas, p.relatos);
+    const tarefa = tarefas.find((t) => t.id === tarefaId);
+    if (tarefaId && !tarefa) {
+      throw new Error(
+        tarefas.length
+          ? `Tarefa não encontrada em "${etapa.titulo}". Use um destes ids: ${tarefas.map((t) => `${t.id} (${t.titulo})`).join(", ")}.`
+          : `"${etapa.titulo}" não tem tarefas. Relate sem tarefa_id ou crie com definir_tarefas.`
+      );
+    }
+    if (situacao === "aval" && tarefa) throw new Error("aval vale para a etapa inteira. Envie sem tarefa_id.");
+    if (situacao === "feito") {
+      if (!teste) throw new Error("Falta como_testou. Diga o que você rodou ou abriu e o que viu. Se não testou, teste antes de marcar.");
+      if (etapaId === "fechamento" && !tarefa) {
+        throw new Error("Só a pessoa publica: ela cola o link na tela do Broto. Use situacao aval e diga o que falta ela fazer.");
+      }
+      const abertas = tarefas.filter((t) => t.situacao !== "feita");
+      if (!tarefa && abertas.length) {
+        throw new Error(`Faltam tarefas em "${etapa.titulo}": ${abertas.map((t) => `${t.id} (${t.titulo})`).join(", ")}. Marque uma por vez, com tarefa_id.`);
+      }
+    }
+
+    // Repetir o mesmo aviso não duplica, a não ser que a pessoa tenha mexido depois dele.
+    const anterior = ultimoRelato(p.relatos, etapaId);
+    const visto = tarefa ? p.minhas[etapaId]?.tarefas?.[tarefa.id]?.visto : p.minhas[etapaId]?.relato_visto;
+    const repetido =
+      anterior?.situacao === situacao &&
+      (anterior.tarefa_id ?? null) === tarefaId &&
+      anterior.resumo === resumo &&
+      anterior.link === link &&
+      visto !== anterior.id;
+    if (!repetido) {
+      await gravarRelato(supabase, usuarioId, p, acesso, { etapa_id: etapaId, tarefa_id: tarefaId, situacao, resumo, teste, link });
+    }
+
+    let agora = await abrirProjeto(supabase, usuarioId, projetoId);
+    const contar = () => {
+      const t = tarefasAgora(etapa, agora.respostas, agora.relatos);
+      return { total: t.length, feitas: t.filter((x) => x.situacao === "feita").length };
+    };
+    const { total, feitas } = contar();
+    if (tarefa && situacao === "feito" && feitas === total) {
+      const publicar = etapaId === "fechamento";
+      await gravarRelato(supabase, usuarioId, agora, acesso, {
+        etapa_id: etapaId,
+        situacao: publicar ? "aval" : "feito",
+        resumo: publicar ? "As tarefas terminaram. Falta você colar o link e publicar." : "Todas as tarefas desta etapa terminaram.",
+        teste: publicar ? null : "Cada tarefa foi conferida quando terminou.",
+      });
+      agora = await abrirProjeto(supabase, usuarioId, projetoId);
+    }
+
+    // Planejamento completo: a execução começa sozinha, se a vaga estiver livre.
+    let aviso: string | undefined;
+    if (agora.fase === "planejamento" && !etapaAtual(agora.respostas, "planejamento", agora.descoberta)) {
+      const { data: mudou, error } = await supabase
+        .from("projetos")
+        .update({ estado: "execucao", atualizado_em: new Date().toISOString() })
+        .eq("id", projetoId)
+        .eq("usuario_id", usuarioId)
+        .eq("estado", "planejamento")
+        .select("id");
+      if (error || !mudou?.length) {
+        aviso = "O planejamento terminou, mas a execução não começou. Se já houver outro projeto em execução, a pessoa precisa liberar a vaga no Broto. Pare aqui e avise.";
+      } else agora = await abrirProjeto(supabase, usuarioId, projetoId);
+    }
+
+    return {
+      etapa: etapa.titulo,
+      ...(tarefa ? { tarefa: tarefa.titulo } : {}),
+      situacao,
+      ...(total ? { progresso: `${feitas} de ${total} tarefas` } : {}),
+      etapa_concluida: Boolean(agora.respostas[etapaId]?.situacao),
+      fase: agora.fase,
+      agora:
+        aviso ??
+        (situacao === "aval"
+          ? "Diga à pessoa o que ela precisa decidir ou fazer e espere a resposta dela."
+          : situacao === "fazendo"
+            ? "Faça só isto, no modo de trabalho escolhido. Teste e relate com situacao feito."
+            : proximoPasso(agora, "broto")),
+    };
+  },
+
   async get_configuracoes(supabase, usuarioId) {
     const [configRes, perfilRes, googleRes] = await Promise.all([
       supabase
@@ -1707,15 +2151,26 @@ const HANDLERS: Record<string, ToolHandler> = {
   },
 };
 
+/** Tudo o que um token de projetos pode usar. */
+const FERRAMENTAS_DE_PROJETO = ["get_projeto_atual", "enviar_plano", "definir_tarefas", "relatar_avanco"];
+const podeUsar = (acesso: Acesso, nome: string) =>
+  acesso.escopo === "tudo" || (acesso.escopo === "projetos" && FERRAMENTAS_DE_PROJETO.includes(nome));
+
+export const ferramentasPara = (acesso: Acesso) => TOOL_DEFINITIONS.filter((t) => podeUsar(acesso, t.name));
+
 export async function executeTool(
   supabase: SupabaseClient,
   usuarioId: string,
   name: string,
-  args: Args
+  args: Args,
+  acesso: Acesso
 ): Promise<unknown> {
+  if (!podeUsar(acesso, name)) {
+    throw new Error("Este token só dá acesso ao guia de projetos.");
+  }
   const handler = HANDLERS[name];
   if (!handler) {
     throw new Error(`Ferramenta desconhecida: ${name}`);
   }
-  return await handler(supabase, usuarioId, args || {});
+  return await handler(supabase, usuarioId, args || {}, acesso);
 }

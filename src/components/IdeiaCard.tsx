@@ -8,9 +8,11 @@ interface IdeiaCardProps {
   ideia: IdeiaFutura;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Ausente quando a ideia já está em Projetos. */
+  onQueue?: () => void;
 }
 
-export const IdeiaCard: React.FC<IdeiaCardProps> = ({ ideia, onEdit, onDelete }) => {
+export const IdeiaCard: React.FC<IdeiaCardProps> = ({ ideia, onEdit, onDelete, onQueue }) => {
   const { t } = useLanguage();
   const [zoomed, setZoomed] = useState(false);
 
@@ -85,6 +87,15 @@ export const IdeiaCard: React.FC<IdeiaCardProps> = ({ ideia, onEdit, onDelete })
               </button>
             )}
           </div>
+          {onQueue && (
+            <button
+              type="button"
+              onClick={onQueue}
+              className="hidden md:block w-full min-h-[38px] px-3 py-2 border border-outline text-on-surface rounded-lg text-label-sm font-medium hover:bg-surface-container-high transition-colors cursor-pointer"
+            >
+              Adicionar à fila de projetos
+            </button>
+          )}
         </div>
       </div>
 

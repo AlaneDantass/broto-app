@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "projetos": {
+      "type": "http",
+      "url": "${user_config.endereco}",
+      "headers": { "Authorization": "Bearer ${user_config.codigo}" }
+    }
+  }
+}

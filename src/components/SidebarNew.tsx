@@ -13,6 +13,7 @@ import {
   Home,
   User,
   HelpCircle,
+  Hammer,
   X,
 } from "lucide-react";
 import { Logo } from "./Logo";
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
     key: "sidebar.ideas",
     icon: <Lightbulb size={20} />,
   },
+  { path: "/projetos", key: "sidebar.projects", icon: <Hammer size={20} /> },
   {
     path: "/desvios",
     key: "sidebar.deviations",
@@ -148,7 +150,7 @@ export const SidebarNew: React.FC = () => {
       {/* Ícones de navegação */}
       <nav aria-label="Navegação principal" className="flex-1 flex flex-col gap-1 items-center justify-start overflow-y-auto overflow-x-hidden w-full scrollbar-none">
         {NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.path;
+          const isActive = pathname === item.path || (item.path !== "/" && pathname.startsWith(`${item.path}/`));
           const translatedLabel = t(item.key);
           return (
             <Link

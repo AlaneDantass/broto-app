@@ -32,7 +32,7 @@ export function extractRawToken(req: Request): string | null {
 export async function authenticateBrotoToken(
   supabase: SupabaseClient,
   req: Request
-): Promise<{ usuarioId: string; tokenId: string }> {
+): Promise<{ usuarioId: string; tokenId: string; escopo: string; nome: string }> {
   const rawToken = extractRawToken(req);
   if (!rawToken || !rawToken.startsWith("brt_")) {
     throw new AuthError(
@@ -43,7 +43,7 @@ export async function authenticateBrotoToken(
   const tokenHash = await sha256Hex(rawToken);
   const { data, error } = await supabase
     .from("broto_api_tokens")
-    .select("id, usuario_id, revogado_em, expira_em")
+    .select("id, usuario_id, nome, escopo, revogado_em, expira_em")
     .eq("token_hash", tokenHash)
     .is("revogado_em", null)
     .maybeSingle();
@@ -64,5 +64,10 @@ export async function authenticateBrotoToken(
     .then(() => {})
     .catch((err) => console.error("Falha ao atualizar ultimo_uso_em:", err));
 
-  return { usuarioId: data.usuario_id as string, tokenId: data.id as string };
+  return {
+    usuarioId: data.usuario_id as string,
+    tokenId: data.id as string,
+    escopo: data.escopo as string,
+    nome: data.nome as string,
+  };
 }
