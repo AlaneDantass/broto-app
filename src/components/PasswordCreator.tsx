@@ -45,6 +45,7 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
   const [visible, setVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [highlighted, setHighlighted] = useState<RuleId | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(false);
 
   const met = useMemo(
     () => RULE_ORDER.filter((rule) => RULE_TESTS[rule](value)),
@@ -94,6 +95,8 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
           isVisible={visible}
           length={value.length}
           en={en}
+          failed={sceneFailed}
+          onFail={setSceneFailed}
         />
       )}
 
@@ -176,6 +179,8 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
                 {levelLabels[score]}
               </span>
             </>
+          ) : sceneFailed ? (
+            en ? "Meet each requirement below." : "Atenda cada requisito abaixo."
           ) : en ? (
             "Each requirement completes part of the bee."
           ) : (
@@ -209,9 +214,9 @@ export const PasswordCreator: React.FC<PasswordCreatorProps> = ({
                 >
                   {ok && <Check size={11} strokeWidth={3} />}
                 </span>
-                <span className="truncate">{ruleLabels[rule]}</span>
+                <span>{ruleLabels[rule]}</span>
               </span>
-              {!compact && (
+              {!compact && !sceneFailed && (
                 <span className="text-label-xs text-on-surface-variant flex-shrink-0">
                   {ruleEffects[rule]}
                 </span>
