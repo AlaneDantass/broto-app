@@ -1,0 +1,63 @@
+name: Instalar em cada sistema
+
+# Só quando alguém pede: Windows e Mac gastam mais da cota gratuita.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  instalar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar o Claude Code (Linux e Mac)
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Instalar o Claude Code (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm https://claude.ai/install.ps1 | iex
+          "$env:USERPROFILE\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - run: claude --version
+      - run: claude plugin validate --strict plugins/broto
+
+      - name: bash
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: node testes/instalar.mjs bash "${{ github.workspace }}"
+      - name: zsh
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: node testes/instalar.mjs zsh "${{ github.workspace }}"
+      - name: PowerShell do Windows
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node testes/instalar.mjs powershell "${{ github.workspace }}"
+      - name: PowerShell 7
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node testes/instalar.mjs pwsh "${{ github.workspace }}"
+      - name: Prompt de Comando
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node testes/instalar.mjs cmd "${{ github.workspace }}"
+
+      # O mesmo comando, com o pacote vindo do GitHub, como vai ser para as pessoas.
+      - name: Vindo do GitHub
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh auth setup-git
+          case "$RUNNER_OS" in Windows) t=powershell ;; macOS) t=zsh ;; *) t=bash ;; esac
+          node testes/instalar.mjs "$t" "$GITHUB_REPOSITORY"

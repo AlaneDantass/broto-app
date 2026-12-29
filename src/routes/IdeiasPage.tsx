@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { useFutureIdeas } from "../hooks/useFutureIdeas";
 import { IdeiaCard, ConfirmModal, SkeletonLoader, GridContainer, ErrorState } from "../components";
 import { IdeiaModal } from "../components/IdeiaModal";
+import { Modal } from "../components/Modal";
+import { useProjetos } from "../hooks/useProjetos";
+import { getErrorMessage } from "../utils/errors";
 import type { IdeiaFutura } from "../types/database";
 import { useLanguage } from "../contexts/LanguageContext";
 
@@ -13,6 +16,29 @@ export const IdeiasPage: React.FC = () => {
   const [selectedIdeia, setSelectedIdeia] = useState<IdeiaFutura | undefined>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [ideiaToDelete, setIdeiaToDelete] = useState<string | null>(null);
+
+  const { projetos, loading: carregandoProjetos, error: erroProjetos, adicionarNaFila } = useProjetos();
+  const [ideiaParaFila, setIdeiaParaFila] = useState<IdeiaFutura | null>(null);
+  const [adicionando, setAdicionando] = useState(false);
+  const [avisoFila, setAvisoFila] = useState<string | null>(null);
+
+  const emProjetos = new Set(
+    projetos.filter((p) => !["publicado", "encerrado"].includes(p.estado)).map((p) => p.ideia_id)
+  );
+
+  const confirmarFila = async (fixa: boolean) => {
+    if (!ideiaParaFila) return;
+    setAdicionando(true);
+    try {
+      await adicionarNaFila(ideiaParaFila, fixa);
+      setAvisoFila(`"${ideiaParaFila.titulo}" entrou no fim da fila.`);
+    } catch (err) {
+      setAvisoFila(getErrorMessage(err) ?? "Não deu certo. Tente de novo.");
+    } finally {
+      setAdicionando(false);
+      setIdeiaParaFila(null);
+    }
+  };
 
   const handleOpenModal = (ideia?: IdeiaFutura) => {
     setSelectedIdeia(ideia);
@@ -75,6 +101,10 @@ export const IdeiasPage: React.FC = () => {
       {/* Error */}
       {error && <ErrorState error={error} onRetry={refetch} />}
 
+      <p role="status" className={avisoFila ? "text-body-sm text-on-surface" : "sr-only"}>
+        {avisoFila}
+      </p>
+
       <GridContainer className="space-y-6">
         {/* Create Button */}
         <button
@@ -102,6 +132,11 @@ export const IdeiasPage: React.FC = () => {
                 ideia={ideia}
                 onEdit={() => handleOpenModal(ideia)}
                 onDelete={() => handleDelete(ideia.id)}
+                onQueue={
+                  carregandoProjetos || erroProjetos || emProjetos.has(ideia.id)
+                    ? undefined
+                    : () => setIdeiaParaFila(ideia)
+                }
               />
             ))}
           </div>
@@ -116,6 +151,37 @@ export const IdeiasPage: React.FC = () => {
         onSubmit={handleSubmit}
         loading={isSubmitting}
       />
+
+      <Modal
+        isOpen={!!ideiaParaFila}
+        onClose={() => setIdeiaParaFila(null)}
+        title="Esta ideia pode esperar?"
+      >
+        <div className="space-y-4">
+          <p className="text-body-md text-on-surface-variant">
+            Ela entra no fim da fila. Se puder esperar, você poderá deixar outra passar na frente quando
+            chegar a vez dela.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={adicionando}
+              onClick={() => void confirmarFila(false)}
+              className="min-h-[42px] px-5 rounded-lg bg-primary text-on-primary text-label-lg font-medium enabled:hover:opacity-90 enabled:cursor-pointer disabled:opacity-50"
+            >
+              Pode esperar
+            </button>
+            <button
+              type="button"
+              disabled={adicionando}
+              onClick={() => void confirmarFila(true)}
+              className="min-h-[42px] px-5 rounded-lg border border-outline text-on-surface text-label-lg font-medium enabled:hover:bg-surface-container-high enabled:cursor-pointer disabled:opacity-50"
+            >
+              Não pode esperar
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <ConfirmModal
         isOpen={!!ideiaToDelete}

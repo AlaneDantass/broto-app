@@ -1,3 +1,5 @@
+import type { Descoberta, RespostasGuia } from "../../supabase/functions/_shared/guiaProjeto.ts";
+
 export interface Bloco {
   id: string;
   usuario_id: string;
@@ -121,6 +123,31 @@ export interface IdeiaFutura {
   criado_em: string;
 }
 
+export type EstadoProjeto =
+  | "fila"
+  | "planejamento"
+  | "hibernando"
+  | "execucao"
+  | "arquivado"
+  | "publicado"
+  | "encerrado";
+
+export interface Projeto {
+  id: string;
+  usuario_id: string;
+  ideia_id: string | null;
+  titulo: string;
+  descricao: string;
+  /** false: pode ser substituída na fila (índice 0). true: não pode (índice 1). */
+  fixa: boolean;
+  estado: EstadoProjeto;
+  respostas: RespostasGuia;
+  /** Perguntas, palpites, escopo detalhado, nota, guia do iniciante e etapas do projeto. */
+  descoberta: Descoberta;
+  entrou_na_fila_em: string;
+  atualizado_em: string;
+}
+
 export interface Pensamento {
   id: string;
   usuario_id: string;
@@ -189,6 +216,8 @@ export interface ConfiguracaoUsuario {
   modo_preto_branco_ativo: boolean;
   fundo_pomodoro_tipo?: "padrao" | "cor" | "imagem";
   fundo_pomodoro_cor?: string;
+  /** Quem monta as etapas dos projetos. */
+  etapas_definidas_por?: "broto" | "ia";
   atualizado_em: string;
 }
 

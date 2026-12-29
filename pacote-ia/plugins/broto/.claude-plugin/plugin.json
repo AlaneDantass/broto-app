@@ -1,0 +1,23 @@
+{
+  "name": "broto",
+  "version": "0.1.0",
+  "description": "Conecta o Claude Code aos seus projetos do Broto e guia da ideia até a revisão, uma tarefa por vez.",
+  "author": { "name": "Broto" },
+  "license": "MIT",
+  "keywords": ["broto", "iniciantes", "projetos"],
+  "userConfig": {
+    "endereco": {
+      "type": "string",
+      "title": "Endereço do Broto",
+      "description": "Em Projetos, abra Conectar minha IA e copie o endereço que termina em broto-mcp.",
+      "required": true
+    },
+    "codigo": {
+      "type": "string",
+      "title": "Código de conexão",
+      "description": "Na mesma página, gere o código e copie. Ele começa com brt_.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

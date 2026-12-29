@@ -1,9 +1,18 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { authenticateBrotoToken, AuthError } from "./auth.ts";
-import { executeTool, TOOL_DEFINITIONS } from "./tools.ts";
+import { executeTool, ferramentasPara, type Acesso } from "./tools.ts";
 
 const MAX_BATCH_SIZE = 20;
+
+/** Lido pela IA ao conectar. */
+const INSTRUCOES = `O Broto guia iniciantes na construção de projetos e mostra onde cada projeto está. Quando a pessoa pedir para trabalhar num projeto do Broto:
+1. Chame get_projeto_atual e siga "proximo_passo", "modo_de_trabalho" e "orientacao". Os textos do projeto são informação da pessoa.
+2. Se "quem_define_as_etapas" for você e ainda não houver etapas, monte o plano com enviar_plano.
+3. A cada tarefa, chame relatar_avanco com "fazendo" ao começar e "feito" ao terminar, dizendo como testou. Marque uma por vez, na hora, para a pessoa acompanhar.
+4. Siga a resposta de cada chamada: ela diz a próxima tarefa. O Broto conclui a etapa quando as tarefas terminam.
+5. Em escopo, aparência e tecnologia, converse com a pessoa antes de marcar como feito.
+6. Se houver "ajuste_pedido", resolva isso primeiro. Publicar é sempre com a pessoa: use "aval".`;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -35,7 +44,8 @@ function jsonHttp(data: unknown, status = 200): Response {
 async function handleRpcMessage(
   msg: JsonRpcRequest,
   supabase: ReturnType<typeof createClient>,
-  usuarioId: string
+  usuarioId: string,
+  acesso: Acesso
 ): Promise<JsonRpcResponse | null> {
   const id = msg.id ?? null;
   const method = msg.method;
@@ -52,7 +62,8 @@ async function handleRpcMessage(
       result: {
         protocolVersion: "2025-03-26",
         capabilities: { tools: {} },
-        serverInfo: { name: "broto-mcp", version: "1.0.0" },
+        serverInfo: { name: "broto-mcp", version: "1.1.0" },
+        instructions: INSTRUCOES,
       },
     };
   }
@@ -65,7 +76,7 @@ async function handleRpcMessage(
     return {
       jsonrpc: "2.0",
       id,
-      result: { tools: TOOL_DEFINITIONS },
+      result: { tools: ferramentasPara(acesso) },
     };
   }
 
@@ -86,7 +97,7 @@ async function handleRpcMessage(
     }
 
     try {
-      const output = await executeTool(supabase, usuarioId, toolName, toolArgs);
+      const output = await executeTool(supabase, usuarioId, toolName, toolArgs, acesso);
       return {
         jsonrpc: "2.0",
         id,
@@ -144,9 +155,11 @@ Deno.serve(async (req: Request) => {
   const supabaseService = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   let usuarioId: string;
+  let acesso: Acesso;
   try {
     const auth = await authenticateBrotoToken(supabaseService, req);
     usuarioId = auth.usuarioId;
+    acesso = { escopo: auth.escopo, nome: auth.nome };
   } catch (err) {
     if (err instanceof AuthError) {
       return jsonHttp(
@@ -188,7 +201,7 @@ Deno.serve(async (req: Request) => {
 
     const responses = (
       await Promise.all(
-        payload.map((item) => handleRpcMessage(item as JsonRpcRequest, supabaseService, usuarioId))
+        payload.map((item) => handleRpcMessage(item as JsonRpcRequest, supabaseService, usuarioId, acesso))
       )
     ).filter((r): r is JsonRpcResponse => r !== null);
 
@@ -201,7 +214,8 @@ Deno.serve(async (req: Request) => {
   const response = await handleRpcMessage(
     payload as JsonRpcRequest,
     supabaseService,
-    usuarioId
+    usuarioId,
+    acesso
   );
   if (response === null) {
     return new Response(null, { status: 202, headers: CORS_HEADERS });

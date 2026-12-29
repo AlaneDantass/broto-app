@@ -35,8 +35,8 @@ export const McpTokensSection: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const raw = await createToken(nomeToken);
-      setNovoTokenGerado(raw);
+      const { token } = await createToken(nomeToken);
+      setNovoTokenGerado(token);
     } catch (err) {
       console.error("McpTokensSection: falha ao gerar token MCP", err);
     }
@@ -152,7 +152,7 @@ export const McpTokensSection: React.FC = () => {
                     </span>
                   </p>
                   <p className="text-body-sm text-on-surface-variant">
-                    Criado em {new Date(token.criado_em).toLocaleDateString("pt-BR")}
+                    {token.escopo === "projetos" ? "Só projetos" : "Acesso ao Broto inteiro"} · Criado em {new Date(token.criado_em).toLocaleDateString("pt-BR")}
                     {token.ultimo_uso_em
                       ? ` · Último uso em ${new Date(token.ultimo_uso_em).toLocaleDateString("pt-BR")}`
                       : " · Nunca usado"}

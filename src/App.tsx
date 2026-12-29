@@ -37,6 +37,12 @@ const CalendarioPage = lazy(() =>
   import("./routes/CalendarioPage").then((m) => ({ default: m.CalendarioPage }))
 );
 const IdeiasPage = lazy(() => import("./routes/IdeiasPage").then((m) => ({ default: m.IdeiasPage })));
+const ProjetosPage = lazy(() =>
+  import("./routes/ProjetosPage").then((m) => ({ default: m.ProjetosPage }))
+);
+const ConectarIAPage = lazy(() =>
+  import("./routes/ConectarIAPage").then((m) => ({ default: m.ConectarIAPage }))
+);
 const TriagemPage = lazy(() =>
   import("./routes/TriagemPage").then((m) => ({ default: m.TriagemPage }))
 );
@@ -151,6 +157,8 @@ function AppRoutes() {
         <Route path="/desvios" element={withDashboardProtection(<DesviosPage />)} />
         <Route path="/calendario" element={withDashboardProtection(<CalendarioPage />)} />
         <Route path="/ideias" element={withDashboardProtection(<IdeiasPage />)} />
+        <Route path="/projetos" element={withDashboardProtection(<ProjetosPage />)} />
+        <Route path="/projetos/conectar" element={withDashboardProtection(<ConectarIAPage />)} />
         <Route path="/triagem" element={withDashboardProtection(<TriagemPage />)} />
         <Route path="/configuracoes" element={withDashboardProtection(<ConfiguracoesPage />)} />
         <Route path="/perfil" element={withDashboardProtection(<PerfilPage />)} />
