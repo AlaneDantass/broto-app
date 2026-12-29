@@ -7,6 +7,7 @@ import { Clock, Puzzle, BookOpen, RefreshCw, Info, Globe, Calendar, CheckCircle2
 import { useLanguage, type Language } from "../contexts/LanguageContext";
 import { PomodoroBackgroundSettings } from "../components/PomodoroBackgroundSettings";
 import { McpTokensSection } from "../components/McpTokensSection";
+import { MeusProjetosSection } from "../components/MeusProjetosSection";
 
 export const ConfiguracoesPage: React.FC = () => {
   const { config, loading, error, updateConfig, refetch } = useConfiguracoes();
@@ -744,6 +745,8 @@ export const ConfiguracoesPage: React.FC = () => {
           </div>
         )}
       </SettingsSection>
+
+      <MeusProjetosSection />
 
       {/* Acesso por IA / Plugin (MCP) */}
       <McpTokensSection />

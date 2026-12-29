@@ -1,7 +1,8 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Modal } from "./Modal";
 import { useLanguage } from "../contexts/LanguageContext";
-import { BookOpen, CheckCircle, Clock, Calendar, Lightbulb } from "lucide-react";
+import { BookOpen, CheckCircle, Clock, Calendar, Lightbulb, Plug } from "lucide-react";
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -68,6 +69,19 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             <div>
               <h4 className="text-title-sm font-medium text-on-surface mb-1">{t("help.calendarTitle")}</h4>
               <p className="text-body-sm text-on-surface-variant">{t("help.calendarDesc")}</p>
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            <div className="mt-1 flex-shrink-0 text-primary">
+              <Plug size={24} />
+            </div>
+            <div>
+              <h4 className="text-title-sm font-medium text-on-surface mb-1">{t("help.connectTitle")}</h4>
+              <p className="text-body-sm text-on-surface-variant">{t("help.connectDesc")}</p>
+              <Link to="/projetos/conectar" onClick={onClose} className="inline-flex min-h-[40px] items-center text-body-sm font-semibold text-primary underline">
+                {t("help.connectLink")}
+              </Link>
             </div>
           </div>
         </div>
