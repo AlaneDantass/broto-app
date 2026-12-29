@@ -7,6 +7,7 @@ export interface BrotoApiToken {
   nome: string;
   token_prefixo: string;
   ultimo_uso_em: string | null;
+  escopo: "tudo" | "projetos";
   expira_em: string | null;
   criado_em: string;
 }
@@ -39,7 +40,7 @@ export const useApiTokens = () => {
   const loadTokens = useCallback(async (userId: string) => {
     const { data, error: err } = await supabase
       .from("broto_api_tokens")
-      .select("id, nome, token_prefixo, ultimo_uso_em, expira_em, criado_em")
+      .select("id, nome, escopo, token_prefixo, ultimo_uso_em, expira_em, criado_em")
       .eq("usuario_id", userId)
       .is("revogado_em", null)
       .order("criado_em", { ascending: false });
@@ -86,7 +87,10 @@ export const useApiTokens = () => {
     };
   }, [user, loadTokens]);
 
-  const createToken = async (nome: string): Promise<string> => {
+  const createToken = async (
+    nome: string,
+    escopo: "tudo" | "projetos" = "tudo"
+  ): Promise<{ id: string; token: string }> => {
     if (!user) throw new Error("Usuário não autenticado.");
     setCreating(true);
     setError(null);
@@ -95,16 +99,21 @@ export const useApiTokens = () => {
       const tokenHash = await sha256Hex(rawToken);
       const tokenPrefixo = `${rawToken.slice(0, 12)}...`;
 
-      const { error: err } = await supabase.from("broto_api_tokens").insert({
-        usuario_id: user.id,
-        nome: nome.trim() || "Antigravity",
-        token_hash: tokenHash,
-        token_prefixo: tokenPrefixo,
-      });
+      const { data, error: err } = await supabase
+        .from("broto_api_tokens")
+        .insert({
+          usuario_id: user.id,
+          nome: (nome.trim() || "Antigravity").slice(0, 50),
+          token_hash: tokenHash,
+          token_prefixo: tokenPrefixo,
+          escopo,
+        })
+        .select("id")
+        .single();
 
       if (err) throw err;
       await fetchTokens();
-      return rawToken;
+      return { id: data.id as string, token: rawToken };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao gerar token.";
       setError(msg);
@@ -114,8 +123,8 @@ export const useApiTokens = () => {
     }
   };
 
-  const revokeToken = async (id: string) => {
-    if (!user) return;
+  const revokeToken = async (id: string): Promise<boolean> => {
+    if (!user) return false;
     setRevokingId(id);
     setError(null);
     try {
@@ -125,8 +134,10 @@ export const useApiTokens = () => {
 
       if (err) throw err;
       setTokens((prev) => prev.filter((t) => t.id !== id));
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao revogar token.");
+      return false;
     } finally {
       setRevokingId(null);
     }

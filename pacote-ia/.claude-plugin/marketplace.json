@@ -1,0 +1,12 @@
+{
+  "name": "broto-pacote",
+  "description": "Pacote do Broto para construir projetos com a sua IA.",
+  "owner": { "name": "Broto" },
+  "plugins": [
+    {
+      "name": "broto",
+      "source": "./plugins/broto",
+      "description": "Conecta o Claude Code aos seus projetos do Broto e guia da ideia até a revisão."
+    }
+  ]
+}

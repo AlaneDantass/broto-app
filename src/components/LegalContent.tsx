@@ -1,9 +1,9 @@
 import React from "react";
 import { LegalSection } from "./LegalLayout";
 
-export const LEGAL_UPDATED_AT = "24 de outubro de 2026";
+export const LEGAL_UPDATED_AT = "29 de dezembro de 2026";
 /** Versão dos termos aceitos. Altere ao mudar os textos para pedir novo aceite. */
-export const TERMS_VERSION = "2026-10-24";
+export const TERMS_VERSION = "2026-12-29";
 
 const linkClass = "text-primary underline hover:opacity-80";
 
@@ -26,7 +26,11 @@ export const PrivacyContent: React.FC = () => (
         </li>
         <li>
           <strong className="text-on-surface">Conteúdo criado por você:</strong> blocos, tarefas,
-          ideias, eventos, atividades do quadro de rotina e preferências de configuração.
+          ideias, projetos, eventos, atividades do quadro de rotina e preferências de configuração.
+        </li>
+        <li>
+          <strong className="text-on-surface">Avisos da sua IA (opcional):</strong> se você conectar
+          uma IA aos seus projetos, guardamos o plano, as tarefas e os avisos que ela enviar.
         </li>
         <li>
           <strong className="text-on-surface">Dados do Google Agenda (opcional):</strong> se você
@@ -72,8 +76,24 @@ export const PrivacyContent: React.FC = () => (
       <p>
         Não compartilhamos seus dados pessoais com terceiros, exceto com os provedores de
         infraestrutura necessários ao funcionamento do serviço (Supabase e Vercel), que atuam como
-        operadores de dados.
+        operadores de dados, e nos dois casos abaixo, que dependem de você usar o recurso.
       </p>
+      <ul className="list-disc pl-5 space-y-1">
+        <li>
+          <strong className="text-on-surface">Ajuda da IA em Projetos:</strong> quando você pede
+          ajuda, o texto do projeto é enviado ao Google (API do Gemini) para gerar a resposta. Se
+          você usar o microfone, a gravação também é enviada para virar texto. O Broto não guarda o
+          áudio. O Google pode usar esse conteúdo para melhorar os produtos dele, e revisores
+          humanos do Google podem lê-lo. Não escreva dados sensíveis ou confidenciais ali. Dados do
+          Google Agenda não são enviados.
+        </li>
+        <li>
+          <strong className="text-on-surface">IA conectada por você:</strong> se você criar um
+          código de conexão, a IA que o usar lê os seus projetos e grava avisos neles. O código com
+          acesso completo também permite ler e alterar os outros dados do Broto. O tratamento feito
+          por essa IA segue a política da empresa dela. Você pode apagar o código quando quiser.
+        </li>
+      </ul>
     </LegalSection>
 
     <LegalSection title="6. Seus direitos (Art. 18 da LGPD)">
@@ -123,7 +143,8 @@ export const TermsContent: React.FC = () => (
     <LegalSection title="2. O serviço">
       <p>
         O Broto é um aplicativo de organização pessoal que oferece blocos, tarefas, calendário,
-        quadro de rotina semanal e integração opcional com o Google Agenda. O serviço é oferecido
+        quadro de rotina semanal, guia de projetos com ajuda de IA e integração opcional com o
+        Google Agenda. As respostas da IA podem conter erros: confira antes de usar. O serviço é oferecido
         no estado em que se encontra e pode ser alterado ou descontinuado a qualquer momento.
       </p>
     </LegalSection>
@@ -132,6 +153,7 @@ export const TermsContent: React.FC = () => (
       <ul className="list-disc pl-5 space-y-1">
         <li>Você é responsável por manter a segurança do seu acesso.</li>
         <li>As informações fornecidas no cadastro devem ser verdadeiras.</li>
+        <li>Para usar a ajuda da IA em Projetos, você precisa ter 18 anos ou mais.</li>
         <li>Você pode excluir sua conta a qualquer momento solicitando pelo e-mail de contato.</li>
       </ul>
     </LegalSection>
