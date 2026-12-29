@@ -25,6 +25,8 @@ interface BeePasswordSceneProps extends BeeParts {
   isVisible: boolean;
   length: number;
   en: boolean;
+  failed: boolean;
+  onFail: (failed: boolean) => void;
 }
 
 function targetWeights(
@@ -62,11 +64,12 @@ export const BeePasswordScene: React.FC<BeePasswordSceneProps> = ({
   isVisible,
   length,
   en,
+  failed,
+  onFail,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawnRef = useRef<Weights>({});
   const [images, setImages] = useState<Record<string, HTMLImageElement> | null>(null);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -84,14 +87,14 @@ export const BeePasswordScene: React.FC<BeePasswordSceneProps> = ({
       (error: unknown) => {
         if (!alive) return;
         console.warn("Abelhinha: uma imagem não carregou.", error);
-        setFailed(true);
+        onFail(true);
       }
     );
     return () => {
       alive = false;
       Object.values(loading).forEach((image) => image.removeAttribute("src"));
     };
-  }, []);
+  }, [onFail]);
 
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
@@ -146,7 +149,20 @@ export const BeePasswordScene: React.FC<BeePasswordSceneProps> = ({
   ].filter((part): part is string => Boolean(part));
   const count = ready.length;
 
-  const status = isVisible
+  // Sem as imagens, os textos falam só da senha: não há abelhinha na tela.
+  const status = failed
+    ? isVisible
+      ? en
+        ? "The password is visible"
+        : "A senha está visível"
+      : count === 4
+      ? en
+        ? "All requirements met"
+        : "Todos os requisitos atendidos"
+      : en
+      ? "Requirements met"
+      : "Requisitos atendidos"
+    : isVisible
     ? en
       ? "Eyes covered: the password is visible"
       : "Olhos cobertos: a senha está visível"
@@ -160,7 +176,11 @@ export const BeePasswordScene: React.FC<BeePasswordSceneProps> = ({
     ? "Bee waiting for your password"
     : "Abelhinha esperando a senha";
 
-  const sceneLabel = en
+  const sceneLabel = failed
+    ? en
+      ? `Password requirements, ${count} of 4 met`
+      : `Requisitos da senha, ${count} de 4 atendidos`
+    : en
     ? `Password bee, ${count} of 4 parts ready${isVisible ? ", eyes covered because the password is visible" : ""}`
     : `Abelhinha da senha, ${count} de 4 partes prontas${isVisible ? ", olhos cobertos porque a senha está visível" : ""}`;
 
@@ -170,19 +190,19 @@ export const BeePasswordScene: React.FC<BeePasswordSceneProps> = ({
       aria-label={sceneLabel}
       className="relative w-full rounded-2xl overflow-hidden bg-surface-container-low border border-outline-variant/80 shadow-sm select-none"
     >
-      <div className="relative h-[172px] overflow-hidden">
-        <div className="absolute left-1/2 -bottom-[62px] -ml-[113px] w-[226px] h-[226px] rounded-full bg-primary-container [[data-poucas-cores=true]_&]:bg-surface-container-high" />
-        {!failed && (
+      {!failed && (
+        <div className="relative h-[172px] overflow-hidden">
+          <div className="absolute left-1/2 -bottom-[62px] -ml-[113px] w-[226px] h-[226px] rounded-full bg-primary-container [[data-poucas-cores=true]_&]:bg-surface-container-high" />
           <canvas
             ref={canvasRef}
             width={SIZE}
             height={SIZE}
             className="absolute left-1/2 bottom-0 -ml-24 w-48 h-48"
           />
-        )}
-      </div>
-      <div className="relative flex items-center justify-between gap-2 px-4 pt-[9px] pb-2.5 border-t border-outline-variant/80 text-label-sm font-medium text-on-surface-variant">
-        <span className="truncate">{status}</span>
+        </div>
+      )}
+      <div className={`relative flex items-center justify-between gap-2 px-4 pt-[9px] pb-2.5 text-label-sm font-medium text-on-surface-variant ${failed ? "" : "border-t border-outline-variant/80"}`}>
+        <span className="min-w-0">{status}</span>
         <span className="tabular-nums flex-shrink-0">{count}/4</span>
       </div>
     </div>
