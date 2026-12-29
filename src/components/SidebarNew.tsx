@@ -116,9 +116,7 @@ export const SidebarNew: React.FC = () => {
         }`}
         title={t("sidebar.backToDashboard")}
       >
-        <div className="w-10 h-10 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center overflow-hidden flex-shrink-0">
-          <Logo className="w-10 h-10 scale-[1.35] transition-transform group-hover:scale-[1.45]" mono />
-        </div>
+        <Logo className="w-10 h-10 flex-shrink-0 transition-transform group-hover:scale-105" />
         <span
           className={`text-headline-sm font-sans font-bold text-on-sidebar transition-all duration-300 overflow-hidden ${
             isExpanded ? "opacity-100 w-auto" : "opacity-0 w-0 h-0"
