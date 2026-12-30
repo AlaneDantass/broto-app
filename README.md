@@ -10,6 +10,20 @@ Tudo isso construído com um forte compromisso com a **acessibilidade**, garanti
 
 ---
 
+## 🤖 Guia de projetos com IA
+
+O Broto ajuda estudantes de tecnologia a transformar uma ideia em um projeto com etapas:
+
+1. **Perguntas:** a IA (Gemini) faz perguntas sobre a ideia e sugere caminhos. A pessoa escolhe.
+2. **Escopo:** a pessoa escreve ou fala tudo fora de ordem, e a IA organiza sem inventar funcionalidades.
+3. **Nota:** uma segunda avaliação, feita por outro modelo do Gemini, dá nota ao escopo e diz o que melhorar.
+4. **Guia do iniciante:** explica cada parte do projeto, com requisitos e conceitos mínimos.
+5. **Etapas:** o avanço aparece em trilha e em quadro.
+
+Usar IA é opcional. Quem quiser também pode conectar a própria IA ao projeto por MCP, com acesso limitado aos projetos (em testes).
+
+---
+
 ## ✨ Funcionalidades
 
 O Broto vai além das telas mostradas nos prints. O ecossistema está sendo preparado para ser uma central completa de produtividade saudável:
@@ -61,6 +75,7 @@ O app é robusto e foi construído utilizando tecnologias modernas para garantir
 *   **Front-end:** React, Vite, TypeScript
 *   **Estilização e UI:** Tailwind CSS, Skeletons para loading states.
 *   **Back-end & Banco de Dados:** Supabase (PostgreSQL)
+*   **IA:** API do Gemini, chamada por funções do Supabase, e servidor MCP próprio
 *   **Autenticação:** Supabase Auth (OAuth)
 *   **Acessibilidade:** Integração com Widget VLibras
 
@@ -70,12 +85,12 @@ O app é robusto e foi construído utilizando tecnologias modernas para garantir
 
 1. **Clone o repositório:**
    ```bash
-   git clone https://github.com/AlaneDantass/Broto-App.git
+   git clone https://github.com/AlaneDantass/broto-app.git
    ```
 
 2. **Entre na pasta do projeto:**
    ```bash
-   cd Broto-App/broto
+   cd broto-app
    ```
 
 3. **Instale as dependências:**
